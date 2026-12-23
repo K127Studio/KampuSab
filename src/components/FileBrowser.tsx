@@ -11,7 +11,7 @@ import { errorText } from "@/i18n/messages";
 import { browse, type FolderView } from "@/server/actions";
 
 /** The browser cannot give the path of a picked file, so the server lists the folders. */
-export function FileBrowser({ onPick }: { onPick: (file: string) => void }) {
+export function FileBrowser({ onPick, disabled }: { onPick: (file: string) => void; disabled?: boolean }) {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [view, setView] = useState<FolderView>();
@@ -34,7 +34,7 @@ export function FileBrowser({ onPick }: { onPick: (file: string) => void }) {
 
   return (
     <>
-      <Button variant="secondary" icon={<FolderSearch />}
+      <Button size="lg" variant="primary" icon={<FolderSearch />} disabled={disabled}
         onClick={() => { setIsOpen(true); if (!view) void go(); }}>
         {t.create.browse}
       </Button>

@@ -1,45 +1,47 @@
-import { AccordionGroup, FormNote, GridHero, GridHeroPanel, Heading, Mark, Paragraph, Spacer } from "@dem-ui/core";
+import { AccordionGroup, Box, Button, Card, CardContent, Heading, Mark, Paragraph } from "@dem-ui/core";
+import { BookOpen } from "lucide-react";
 import { geminiFromEnv } from "@/core/gemini";
 import { getI18n } from "@/i18n/server";
 import { connectionView } from "@/server/connection";
 import { currentOwner } from "@/server/session";
-import { videosLeft } from "@/server/usage";
-import { ConnectedKey, ConnectKey } from "@/components/GeminiKey";
+import { dailyLimit, videosLeft } from "@/server/usage";
+import { ChooseAccess } from "@/components/GeminiKey";
+import { Mascot } from "@/components/Mascot";
 import { NewProject } from "@/components/NewProject";
+import { TINTS } from "@/components/StepCard";
 
 export default async function HomePage() {
   const { t } = await getI18n();
   const connection = await connectionView();
-  const hasSharedKey = geminiFromEnv() !== undefined;
-  const left = connection ? undefined : await videosLeft(await currentOwner());
+  const left = await videosLeft(await currentOwner());
+  const free = geminiFromEnv() ? { left, total: left === undefined ? undefined : dailyLimit() } : undefined;
   return (
-    <>
-      <GridHero
-        imageSrc="/mascot/talk.webp"
-        imageAlt=""
-        imagePosition="right"
-        className="min-h-0 rounded-(--ui-radius-card) border-(length:--ui-border-width) border-black bg-surface shadow-card"
-        classNames={{ media: "min-h-64 bg-secondary", image: "object-contain p-6" }}
-      >
-        <GridHeroPanel>
+    <Box className="flex flex-col gap-8">
+      <Box className="flex items-center gap-6">
+        <Box className="min-w-0 flex-1">
           <Heading level={1} size="4xl">{t.home.titleStart} <Mark>{t.home.titleMark}</Mark></Heading>
-          <Paragraph size="lg" className="mt-4">{t.home.intro}</Paragraph>
-        </GridHeroPanel>
-      </GridHero>
-      <Spacer height="sm" />
-      <FormNote tone="info">{t.home.privacyNote}</FormNote>
-      <Spacer height="sm" />
-      {connection && <ConnectedKey connection={connection} />}
-      {(connection || hasSharedKey) && <NewProject left={left} />}
-      {!connection && hasSharedKey && <Spacer height="sm" />}
-      {!connection && <ConnectKey />}
-      <Spacer height="sm" />
+          <Paragraph size="lg" className="mt-4 max-w-2xl">{t.home.intro}</Paragraph>
+        </Box>
+        <Mascot pose="talk" isPreloaded className="hidden h-44 w-auto shrink-0 md:block" />
+      </Box>
+      <ChooseAccess connection={connection} free={free} />
+      <NewProject isLocked={!connection && (!free || left === 0)} />
       <AccordionGroup
         items={[
           { id: "which", title: t.home.whichTitle, content: t.home.which },
           { id: "where", title: t.home.whereTitle, content: t.home.where },
         ]}
       />
-    </>
+      <Card as="section" className={TINTS.sun}>
+        <CardContent className="flex flex-col items-center gap-6 p-5 text-center md:flex-row md:p-8 md:text-left">
+          <Mascot pose="wave" className="h-32 w-auto shrink-0" />
+          <Box className="min-w-0 flex-1">
+            <Heading level={2} size="xl">{t.home.curious}</Heading>
+            <Paragraph className="mt-1">{t.home.curiousText}</Paragraph>
+          </Box>
+          <Button href="/guide" size="lg" icon={<BookOpen />} className="shrink-0">{t.home.toGuide}</Button>
+        </CardContent>
+      </Card>
+    </Box>
   );
 }

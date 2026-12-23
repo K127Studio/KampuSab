@@ -4,9 +4,11 @@
 
 # KampuSab
 
-**Add Khmer subtitles to your MKV videos.** KampuSab reads a subtitle track already in the file, translates it into Khmer with Google Gemini, lets you review every line, and writes a new MKV with the Khmer track added.
+**An AI Khmer subtitle translator for MKV videos.** KampuSab reads a subtitle track already in the file, translates it into Khmer with Google Gemini, lets you review every line, and writes a new MKV with the Khmer track added.
 
 It is a web app that runs on your own computer. The video is never uploaded and never re-encoded: only the subtitle text is sent to Gemini.
+
+**Contents:** [Features](#features) · [Getting started](#getting-started) · [How to use it](#how-to-use-it) · [Supported subtitles](#supported-subtitles) · [Gemini keys](#gemini-keys) · [Configuration](#configuration) · [Known limits](#known-limits) · [Privacy and safety](#privacy-and-safety) · [How it works](#how-it-works) · [Development](#development)
 
 ## Features
 
@@ -44,17 +46,16 @@ To set a key for the command line, or to share one between several browsers, use
 
 ## How to use it
 
-1. **Choose a video.** Browse to an MKV or paste its path.
-2. **Check the subtitle track.** The best one is already selected: full English dialogue is preferred over forced or "Signs & Songs" tracks.
-3. **Add a glossary, if you need one.** One pair per line, written `original = khmer`.
-4. **Decide about the review.** Leave it off to get the new MKV as soon as the translation ends, or turn it on to check the lines first.
-5. **Start.** An episode usually takes about 5 minutes. You can leave the page while the app keeps running, or press **Stop** and **Resume** later.
+1. **Choose how to translate.** Use the free videos left today, if the app has a shared key, or connect your own.
+2. **Choose a video.** Pick an MKV or paste its path.
+3. **Check the subtitle track.** The best one is already selected: full English dialogue is preferred over forced or "Signs & Songs" tracks.
+4. **Set the options and start.** Leave the review off to get the new MKV as soon as the translation ends, or turn it on to check the lines first. In the glossary, write one pair per line: `original = khmer`.
+
+An episode usually takes about 5 minutes. You can leave the page while the app keeps running, or press **Stop** and **Resume** later.
 
 The new video appears next to the original as `<video> [KampuSab Kh subbed].mkv`, with Khmer as the default subtitle track.
 
 While reviewing, marks such as `⟦0⟧` hold the place of italics and styles. Keep each one exactly once, around the matching Khmer words.
-
-The **Doubtful** mark is a hint, not a guarantee: Gemini can be sure of a wrong translation too. A machine translation is a draft, and the last word belongs to people who speak Khmer.
 
 ### Command line
 
@@ -113,6 +114,14 @@ KAMPUSAB_FONT_URL=https://fonts.google.com/specimen/Battambang
 
 It is downloaded once, kept in `data/fonts`, and attached to every new MKV.
 
+## Known limits
+
+- **A translation is a draft.** The **Doubtful** mark is a hint, not a guarantee: Gemini can be sure of a wrong translation too. The last word belongs to people who speak Khmer.
+- **Consistency.** Names are settled at the start, but other recurring words and the way characters address each other can change from one batch of lines to the next.
+- **Free keys.** Google may allow only a few requests a day for the best model, about one episode's worth. The app then goes on with the next model, and the quality can drop.
+- **Speakers.** Most subtitle tracks do not say who is speaking, so the gender or tone of a line can be wrong.
+- **Long lines.** Khmer often takes more room than English. The review shows which lines are hard to read in time.
+
 ## Privacy and safety
 
 - **What is sent.** Subtitle text, speaker names and your glossary go to Google Gemini. With a free key, Google may use that text to improve its products. The video and audio never leave your computer.
@@ -149,6 +158,8 @@ Built with Next.js, React, TypeScript, Tailwind CSS and [Dem UI](https://github.
 | `src/server` | Projects, sessions, connected keys, daily limit and server actions |
 | `src/app`, `src/components` | The interface |
 | `src/i18n/messages.ts` | Every text of the interface, in Khmer and English |
+| `src/i18n/metadata.ts` | Title and description of every page, for search results and link previews |
+| `tests` | Tests, run with Vitest |
 | `src/proxy.ts` | Refuses any host but this computer, and gives each browser its session |
 | `dem-ui.config.ts`, `src/app/globals.css` | Theme |
 | `public/fonts` | The included fonts and their licences |

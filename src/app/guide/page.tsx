@@ -1,19 +1,29 @@
-import type { Metadata } from "next";
 import {
-  Article, Badge, Box, Card, CardContent, Details, Heading, Paragraph, Quote,
+  AccordionGroup, Article, Badge, Box, Card, CardContent, Heading, List, Paragraph, Quote,
   Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow,
 } from "@dem-ui/core";
-import { AlignCenter, ArrowDown, ArrowRight, FileOutput, Languages, PackageCheck, ShieldCheck, Users } from "lucide-react";
+import {
+  AlignCenter, ArrowDown, ArrowRight, Cookie, FileOutput, FolderLock, KeyRound, Languages, PackageCheck, ShieldCheck,
+  Lightbulb, Users,
+} from "lucide-react";
 import { Mascot, type MascotPose } from "@/components/Mascot";
+import { CHIP, TINTS } from "@/components/StepCard";
+import { pageMetadata } from "@/i18n/metadata";
 import { getI18n } from "@/i18n/server";
+import { SESSION_DAYS } from "@/lib/session";
 
 /** One pose per step of `guide.steps`, and one icon per step of `guide.inside`, in the same order. */
 const POSES: MascotPose[] = ["wave", "talk", "work", "happy"];
 const ICONS = [FileOutput, Users, Languages, ShieldCheck, AlignCenter, PackageCheck];
+/** One look per part of `guide.yours`, in the same order. */
+const YOURS = [
+  { icon: Cookie, tint: TINTS.sun },
+  { icon: FolderLock, tint: TINTS.mint },
+  { icon: KeyRound, tint: TINTS.sky },
+  { icon: Lightbulb, tint: TINTS.coral },
+];
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.nav.guide };
-}
+export const generateMetadata = () => pageMetadata("guide");
 
 export default async function GuidePage() {
   const t = (await getI18n()).t.guide;
@@ -49,7 +59,7 @@ export default async function GuidePage() {
           </Box>
         ))}
       </Box>
-      <Box>
+      <Box className="mt-8">
         <Heading level={2}>{t.insideTitle}</Heading>
         <Paragraph isMuted className="mt-2">{t.insideIntro}</Paragraph>
       </Box>
@@ -76,6 +86,28 @@ export default async function GuidePage() {
           </Box>
         </CardContent>
       </Card>
+      <Box className="mt-8">
+        <Heading level={2}>{t.yoursTitle}</Heading>
+        <Paragraph isMuted className="mt-2">{t.yoursIntro}</Paragraph>
+      </Box>
+      <Box className="grid gap-6 lg:grid-cols-2">
+        {t.yours(SESSION_DAYS).map((part, i) => {
+          const { icon: Icon, tint } = YOURS[i];
+          return (
+            <Card key={part.title} className={tint}>
+              <CardContent className="flex flex-col gap-4">
+                <Box className="flex items-center gap-4">
+                  <Box as="span" className={CHIP}>
+                    <Icon aria-hidden />
+                  </Box>
+                  <Heading level={3} size="md">{part.title}</Heading>
+                </Box>
+                <List items={part.points} />
+              </CardContent>
+            </Card>
+          );
+        })}
+      </Box>
       <Heading level={2}>{t.formats}</Heading>
       <Table isBordered>
         <TableHead>
@@ -91,11 +123,15 @@ export default async function GuidePage() {
           ))}
         </TableBody>
       </Table>
-      <Details summary={t.stopTitle}><Paragraph>{t.stop}</Paragraph></Details>
-      <Details summary={t.doubtsTitle}><Paragraph>{t.doubts}</Paragraph></Details>
-      <Details summary={t.fontTitle}><Paragraph>{t.font}</Paragraph></Details>
-      <Details summary={t.marksTitle}><Paragraph>{t.marks}</Paragraph></Details>
-      <Details summary={t.skippedTitle}><Paragraph>{t.skipped}</Paragraph></Details>
+      <AccordionGroup
+        items={[
+          { id: "stop", title: t.stopTitle, content: t.stop },
+          { id: "doubts", title: t.doubtsTitle, content: t.doubts },
+          { id: "font", title: t.fontTitle, content: t.font },
+          { id: "marks", title: t.marksTitle, content: t.marks },
+          { id: "skipped", title: t.skippedTitle, content: t.skipped },
+        ]}
+      />
       <Quote author="KampuSab" authorInfo={t.mascot}>{t.quote}</Quote>
     </Article>
   );

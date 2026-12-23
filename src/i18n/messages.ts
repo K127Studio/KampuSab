@@ -7,7 +7,6 @@ export const LOCALE_NAMES: Record<Locale, string> = { km: "ខ្មែរ", en:
 export const toLocale = (value?: string): Locale => LOCALES.find((l) => l === value) ?? DEFAULT_LOCALE;
 
 const en = {
-  description: "Khmer subtitles for your MKV files",
   nav: { new: "New video", projects: "Projects", guide: "Guide" },
   shell: { local: "Your videos stay on this computer.", dark: "Dark" },
   home: {
@@ -18,21 +17,30 @@ const en = {
     which: "Text subtitles: SRT, ASS, WebVTT. Image subtitles (PGS, VobSub) and subtitles burned into the video need text recognition, which is not available yet.",
     whereTitle: "Where does the new video go?",
     where: "In the same folder as the original, with another name. No existing file is ever overwritten.",
+    curious: "Curious about how it works?", curiousText: "See what happens to your subtitles, your files and your Gemini key.", toGuide: "Go to the guide",
   },
   create: {
-    video: "1. The video", videoHint: "Browse, or paste the path of an MKV",
-    path: "File path", browse: "Browse", analyse: "Analyse",
-    subtitles: "2. The subtitles", subtitlesHint: "The recommended track is already selected",
+    numbers: ["1", "2", "3", "4"],
+    video: "Choose your video", videoHint: "An MKV with text subtitles",
+    or: "Or paste its path", locked: "Finish step 1 first: connect a Gemini key.", chosen: "Chosen video",
+    browse: "Choose an MKV", analyse: "Continue",
+    subtitles: "Check the subtitles", subtitlesHint: "The recommended track is already selected",
     recommended: "Recommended", imageTrack: "Image subtitles: not supported yet",
-    glossary: "3. The glossary", glossaryHint: "Optional: names and terms that must always be translated the same way",
+    last: "Start", lastHint: "Everything here is optional",
+    glossary: "Glossary", glossaryHint: "Names and terms that must always be translated the same way",
     glossaryLabel: "One pair per line", glossaryFormat: "Format:", glossaryExample: "original = khmer",
-    left: (n: number) => n === 0 ? "You have used all your videos for today. Come back tomorrow, or connect your own Gemini key to go on now." : n === 1 ? "You can translate 1 more video today." : `You can translate ${n} more videos today.`,
     review: "I want to review the lines first", reviewHint: "Optional. When off, the new MKV is created by itself as soon as the translation ends.",
     start: "Translate to Khmer", reading: "Reading the video...", extracting: "Extracting the subtitles...",
   },
   browser: { title: "Choose a video", up: "Up", empty: "No MKV in this folder." },
   key: {
-    title: "Use your own Gemini key", subtitle: "With a Google AI Studio key of your own there is no daily limit. A free one is enough.",
+    step: "Choose how to translate", stepHint: "Start with the free videos, or connect your own key.",
+    needed: "Connect a Gemini key to begin. A free one is enough.",
+    free: "Free videos", inUse: "In use", usedUp: "Used up",
+    left: (total: number) => `of ${total} left today`, renews: "They renew every day at midnight, Cambodia time.",
+    comeBack: "Come back after midnight, Cambodia time, or connect your own key to go on now.", noLimit: "No daily limit.",
+    title: "Your own Gemini key", unlimited: "No daily limit", use: "Use my key", hide: "Hide",
+    subtitle: "A free Google AI Studio key is enough.",
     steps: ["Open Google AI Studio and sign in with your Google account.", "Create an API key and copy it.", "Paste it here."],
     open: "Open Google AI Studio", label: "API key", connect: "Connect", checking: "Checking the key and its models...",
     privacy: "The key stays in a protected cookie of this browser for 30 days. This app uses it only to translate your videos, and never saves it to disk.",
@@ -82,7 +90,7 @@ const en = {
   guide: {
     title: "How it works", intro: "From the original video to Khmer in four steps.",
     steps: [
-      { title: "Choose", text: "Pick an MKV on the “New video” page." },
+      { title: "Choose", text: "Use a free video or your own Gemini key, then pick an MKV." },
       { title: "Start", text: "Check the suggested track and start the translation." },
       { title: "Wait", text: "About 5 minutes for an episode. You can stop and resume it." },
       { title: "Watch", text: "The new MKV has the Khmer track already on. Reviewing is optional." },
@@ -95,6 +103,44 @@ const en = {
       { title: "Check", text: "Broken lines are asked again. The least certain get a second reading." },
       { title: "Lay out", text: "Khmer has no spaces between words, so places to break the line are added." },
       { title: "Assemble", text: "Khmer track and font go into a new MKV. The rest is copied as it is." },
+    ],
+    yoursTitle: "Your session, your files, your key", yoursIntro: "There is no account and no password. This is what is kept, and where.",
+    yours: (days: number) => [
+      {
+        title: "Your browser is your session",
+        points: [
+          "On your first visit, this browser gets a random code in a cookie. The code says nothing about who you are.",
+          "Only this browser sees the projects it creates. Another browser, or a private window, starts from zero.",
+          `Every visit renews it for ${days} days. If you clear the cookies, you can no longer open those projects.`,
+        ],
+      },
+      {
+        title: "Your files stay yours",
+        points: [
+          "The video is never uploaded: it is read where it is, on this computer.",
+          "The original is not changed. The new MKV is saved next to it.",
+          "Only the text of the subtitles, the speakers' names and your glossary go to Google Gemini.",
+          `A project you do not open for ${days} days can be deleted. Your videos never are.`,
+        ],
+      },
+      {
+        title: "How your Gemini key is kept",
+        points: [
+          `In a protected cookie of this browser, for ${days} days. Scripts on the page cannot read it.`,
+          "The app does not write it to its files or its log. It is in memory only while it is being used.",
+          "It goes only to Google, to check it and to translate. The page shows just its last 4 characters.",
+          "Disconnect removes it from this browser. To cancel it for good, delete it in Google AI Studio.",
+        ],
+      },
+      {
+        title: "Why use your own key",
+        points: [
+          "No daily limit from the app: the free videos are a few a day.",
+          "Google's quota is all yours, not shared with the other people who use this app.",
+          "You choose which Gemini model translates first.",
+          "A free key is enough to start. Google's own limits still apply, and a paid key is charged to you.",
+        ],
+      },
     ],
     formats: "Subtitle formats", format: "Format", works: "Works", notes: "Notes", yes: "Yes", no: "No",
     srt: "Italics and bold are kept", ass: "Positions, colours and styles are kept", pgs: "These are images: they need text recognition",
@@ -192,7 +238,6 @@ const en = {
 export type Messages = typeof en;
 
 const km: Messages = {
-  description: "អក្សររត់ខ្មែរសម្រាប់ឯកសារ MKV របស់អ្នក",
   nav: { new: "វីដេអូថ្មី", projects: "គម្រោង", guide: "ការណែនាំ" },
   shell: { local: "វីដេអូរបស់អ្នកស្ថិតនៅលើកុំព្យូទ័រនេះ។", dark: "ងងឹត" },
   home: {
@@ -203,21 +248,30 @@ const km: Messages = {
     which: "អក្សររត់ជាអត្ថបទ៖ SRT, ASS, WebVTT។ អក្សររត់ជារូបភាព (PGS, VobSub) ឬអក្សរដែលជាប់ក្នុងវីដេអូ ត្រូវការការសម្គាល់អក្សរ ដែលមិនទាន់មាននៅឡើយ។",
     whereTitle: "តើវីដេអូថ្មីនៅឯណា?",
     where: "នៅក្នុងថតតែមួយជាមួយឯកសារដើម ដោយមានឈ្មោះផ្សេង។ ឯកសារដែលមានស្រាប់មិនត្រូវបានសរសេរជាន់ពីលើឡើយ។",
+    curious: "ចង់ដឹងថាវាដំណើរការយ៉ាងណា?", curiousText: "មើលអ្វីដែលកើតឡើងចំពោះអក្សររត់ ឯកសារ និងសោ Gemini របស់អ្នក។", toGuide: "ទៅកាន់ការណែនាំ",
   },
   create: {
-    video: "១. វីដេអូ", videoHint: "រកមើល ឬបិទភ្ជាប់ទីតាំងឯកសារ MKV",
-    path: "ទីតាំងឯកសារ", browse: "រកមើល", analyse: "វិភាគ",
-    subtitles: "២. អក្សររត់", subtitlesHint: "អក្សររត់ដែលណែនាំត្រូវបានជ្រើសរួចហើយ",
+    numbers: ["១", "២", "៣", "៤"],
+    video: "ជ្រើសរើសវីដេអូ", videoHint: "ឯកសារ MKV ដែលមានអក្សររត់ជាអត្ថបទ",
+    or: "ឬបិទភ្ជាប់ទីតាំងឯកសារ", locked: "សូមបញ្ចប់ជំហានទី ១ សិន៖ ភ្ជាប់សោ Gemini។", chosen: "វីដេអូដែលបានជ្រើស",
+    browse: "ជ្រើសរើស MKV", analyse: "បន្ត",
+    subtitles: "ពិនិត្យអក្សររត់", subtitlesHint: "អក្សររត់ដែលណែនាំត្រូវបានជ្រើសរួចហើយ",
     recommended: "ណែនាំ", imageTrack: "អក្សររត់ជារូបភាព៖ មិនទាន់ប្រើបានទេ",
-    glossary: "៣. សទ្ទានុក្រម", glossaryHint: "មិនចាំបាច់៖ ឈ្មោះ និងពាក្យដែលត្រូវបកប្រែដូចគ្នាជានិច្ច",
+    last: "ចាប់ផ្តើម", lastHint: "ជម្រើសទាំងនេះមិនចាំបាច់ទេ",
+    glossary: "សទ្ទានុក្រម", glossaryHint: "ឈ្មោះ និងពាក្យដែលត្រូវបកប្រែដូចគ្នាជានិច្ច",
     glossaryLabel: "មួយគូក្នុងមួយបន្ទាត់", glossaryFormat: "ទម្រង់៖", glossaryExample: "ពាក្យដើម = ពាក្យខ្មែរ",
-    left: (n) => (n === 0 ? "អ្នកបានប្រើចំនួនវីដេអូសម្រាប់ថ្ងៃនេះអស់ហើយ។ សូមត្រឡប់មកវិញថ្ងៃស្អែក ឬភ្ជាប់សោ Gemini ផ្ទាល់ខ្លួន ដើម្បីបន្តឥឡូវនេះ។" : `ថ្ងៃនេះ អ្នកអាចបកប្រែបាន ${n} វីដេអូទៀត។`),
     review: "ខ្ញុំចង់ពិនិត្យឃ្លាជាមុនសិន", reviewHint: "មិនចាំបាច់ទេ។ បើបិទ MKV ថ្មីនឹងត្រូវបង្កើតដោយស្វ័យប្រវត្តិ ពេលបកប្រែចប់។",
     start: "បកប្រែជាភាសាខ្មែរ", reading: "កំពុងអានវីដេអូ...", extracting: "កំពុងទាញយកអក្សររត់...",
   },
   browser: { title: "ជ្រើសរើសវីដេអូ", up: "ឡើងលើ", empty: "គ្មានឯកសារ MKV ក្នុងថតនេះទេ។" },
   key: {
-    title: "ប្រើសោ Gemini ផ្ទាល់ខ្លួន", subtitle: "បើប្រើសោ Google AI Studio ផ្ទាល់ខ្លួន គ្មានកម្រិតប្រចាំថ្ងៃទេ។ សោឥតគិតថ្លៃក៏គ្រប់គ្រាន់ដែរ។",
+    step: "ជ្រើសរើសរបៀបបកប្រែ", stepHint: "ចាប់ផ្តើមជាមួយវីដេអូឥតគិតថ្លៃ ឬភ្ជាប់សោផ្ទាល់ខ្លួន។",
+    needed: "ភ្ជាប់សោ Gemini ដើម្បីចាប់ផ្តើម។ សោឥតគិតថ្លៃក៏គ្រប់គ្រាន់ដែរ។",
+    free: "វីដេអូឥតគិតថ្លៃ", inUse: "កំពុងប្រើ", usedUp: "អស់ហើយ",
+    left: (total) => `នៅសល់ ក្នុងចំណោម ${total} សម្រាប់ថ្ងៃនេះ`, renews: "ចំនួននេះចាប់ផ្តើមជាថ្មីរៀងរាល់ថ្ងៃ នៅពាក់កណ្តាលអធ្រាត្រ ម៉ោងកម្ពុជា។",
+    comeBack: "សូមត្រឡប់មកវិញក្រោយពាក់កណ្តាលអធ្រាត្រ ម៉ោងកម្ពុជា ឬភ្ជាប់សោផ្ទាល់ខ្លួន ដើម្បីបន្តឥឡូវនេះ។", noLimit: "គ្មានកម្រិតប្រចាំថ្ងៃទេ។",
+    title: "សោ Gemini ផ្ទាល់ខ្លួន", unlimited: "គ្មានកម្រិតប្រចាំថ្ងៃ", use: "ប្រើសោរបស់ខ្ញុំ", hide: "លាក់",
+    subtitle: "សោ Google AI Studio ឥតគិតថ្លៃក៏គ្រប់គ្រាន់ដែរ។",
     steps: ["បើក Google AI Studio ហើយចូលដោយគណនី Google របស់អ្នក។", "បង្កើតសោ API រួចចម្លងវា។", "បិទភ្ជាប់វានៅទីនេះ។"],
     open: "បើក Google AI Studio", label: "សោ API", connect: "ភ្ជាប់", checking: "កំពុងពិនិត្យសោ និងម៉ូដែល...",
     privacy: "សោត្រូវបានរក្សាទុកក្នុង cookie សុវត្ថិភាពនៃកម្មវិធីរុករកនេះរយៈពេល ៣០ ថ្ងៃ។ កម្មវិធីនេះប្រើវាសម្រាប់តែបកប្រែវីដេអូរបស់អ្នក ហើយមិនដែលរក្សាទុកវាលើថាសទេ។",
@@ -267,7 +321,7 @@ const km: Messages = {
   guide: {
     title: "របៀបប្រើ", intro: "ពីវីដេអូដើមទៅជាភាសាខ្មែរ ក្នុងបួនជំហាន។",
     steps: [
-      { title: "ជ្រើសរើស", text: "ជ្រើសរើសឯកសារ MKV នៅទំព័រ «វីដេអូថ្មី»។" },
+      { title: "ជ្រើសរើស", text: "ប្រើវីដេអូឥតគិតថ្លៃ ឬសោ Gemini ផ្ទាល់ខ្លួន រួចជ្រើសរើស MKV។" },
       { title: "ចាប់ផ្តើម", text: "ពិនិត្យអក្សររត់ដែលបានណែនាំ រួចចាប់ផ្តើមបកប្រែ។" },
       { title: "រង់ចាំ", text: "ប្រហែល ៥ នាទីសម្រាប់មួយភាគ។ អ្នកអាចបញ្ឈប់ រួចបន្តបាន។" },
       { title: "ទស្សនា", text: "MKV ថ្មីមានអក្សររត់ខ្មែរបើករួចជាស្រេច។ ការពិនិត្យមិនចាំបាច់ទេ។" },
@@ -280,6 +334,44 @@ const km: Messages = {
       { title: "ផ្ទៀងផ្ទាត់", text: "ឃ្លាដែលខូចត្រូវបានបកប្រែឡើងវិញ។ ឃ្លាដែលមិនសូវប្រាកដត្រូវបានអានម្តងទៀត។" },
       { title: "រៀបចំ", text: "ភាសាខ្មែរមិនដកឃ្លារវាងពាក្យទេ ដូច្នេះកន្លែងចុះបន្ទាត់ត្រូវបានបន្ថែម។" },
       { title: "ផ្គុំ", text: "អក្សររត់ និងពុម្ពអក្សរខ្មែរត្រូវបានដាក់ក្នុង MKV ថ្មី។ អ្វីៗផ្សេងទៀតនៅដដែល។" },
+    ],
+    yoursTitle: "សម័យប្រើប្រាស់ ឯកសារ និងសោរបស់អ្នក", yoursIntro: "គ្មានគណនី និងគ្មានពាក្យសម្ងាត់ទេ។ នេះជាអ្វីដែលត្រូវបានរក្សាទុក និងកន្លែងរក្សាទុក។",
+    yours: (days) => [
+      {
+        title: "កម្មវិធីរុករករបស់អ្នកគឺជាសម័យរបស់អ្នក",
+        points: [
+          "ពេលចូលមើលលើកដំបូង កម្មវិធីរុករកនេះទទួលបានលេខកូដចៃដន្យក្នុង cookie។ លេខកូដនេះមិនបង្ហាញថាអ្នកជានរណាទេ។",
+          "មានតែកម្មវិធីរុករកនេះទេដែលឃើញគម្រោងដែលវាបង្កើត។ កម្មវិធីរុករកផ្សេង ឬផ្ទាំងឯកជន ចាប់ផ្តើមពីសូន្យ។",
+          `រាល់ពេលចូលមើល វាត្រូវបានបន្តរយៈពេល ${days} ថ្ងៃ។ បើអ្នកលុប cookie អ្នកនឹងមិនអាចបើកគម្រោងទាំងនោះទៀតទេ។`,
+        ],
+      },
+      {
+        title: "ឯកសារនៅតែជារបស់អ្នក",
+        points: [
+          "វីដេអូមិនត្រូវបានបង្ហោះឡើយ៖ វាត្រូវបានអាននៅកន្លែងដើម លើកុំព្យូទ័រនេះ។",
+          "ឯកសារដើមមិនត្រូវបានកែប្រែទេ។ MKV ថ្មីត្រូវបានរក្សាទុកនៅក្បែរវា។",
+          "មានតែអត្ថបទអក្សររត់ ឈ្មោះអ្នកនិយាយ និងសទ្ទានុក្រមរបស់អ្នកប៉ុណ្ណោះដែលផ្ញើទៅ Google Gemini។",
+          `គម្រោងដែលអ្នកមិនបើករយៈពេល ${days} ថ្ងៃ អាចត្រូវបានលុប។ វីដេអូរបស់អ្នកមិនត្រូវបានលុបឡើយ។`,
+        ],
+      },
+      {
+        title: "របៀបរក្សាទុកសោ Gemini របស់អ្នក",
+        points: [
+          `ក្នុង cookie ដែលមានការការពារនៃកម្មវិធីរុករកនេះ រយៈពេល ${days} ថ្ងៃ។ ស្គ្រីបលើទំព័រមិនអាចអានវាបានទេ។`,
+          "កម្មវិធីនេះមិនសរសេរវាក្នុងឯកសារ ឬកំណត់ហេតុរបស់ខ្លួនទេ។ វានៅក្នុងអង្គចងចាំតែពេលកំពុងប្រើប៉ុណ្ណោះ។",
+          "វាត្រូវបានផ្ញើទៅតែ Google ដើម្បីពិនិត្យសោ និងបកប្រែ។ ទំព័របង្ហាញតែ ៤ តួចុងក្រោយ។",
+          "ប៊ូតុង «ផ្តាច់» លុបវាចេញពីកម្មវិធីរុករកនេះ។ ដើម្បីលុបចោលទាំងស្រុង សូមលុបវានៅ Google AI Studio។",
+        ],
+      },
+      {
+        title: "ហេតុអ្វីគួរប្រើសោផ្ទាល់ខ្លួន?",
+        points: [
+          "គ្មានកម្រិតប្រចាំថ្ងៃពីកម្មវិធីនេះទេ៖ វីដេអូឥតគិតថ្លៃមានតែពីរបីប៉ុណ្ណោះក្នុងមួយថ្ងៃ។",
+          "កូតា Google ជារបស់អ្នកទាំងស្រុង មិនចែករំលែកជាមួយអ្នកប្រើផ្សេងទៀតនៃកម្មវិធីនេះទេ។",
+          "អ្នកជ្រើសរើសម៉ូដែល Gemini ដែលត្រូវបកប្រែមុនគេ។",
+          "សោឥតគិតថ្លៃគ្រប់គ្រាន់ដើម្បីចាប់ផ្តើម។ កម្រិតរបស់ Google នៅតែអនុវត្ត ហើយសោបង់ប្រាក់ត្រូវគិតថ្លៃលើអ្នក។",
+        ],
+      },
     ],
     formats: "ទម្រង់អក្សររត់", format: "ទម្រង់", works: "ប្រើបាន", notes: "កំណត់ចំណាំ", yes: "បាទ/ចាស", no: "ទេ",
     srt: "រក្សាអក្សរទ្រេត និងអក្សរដិត", ass: "រក្សាទីតាំង ពណ៌ និងរចនាប័ទ្ម", pgs: "ជារូបភាព៖ ត្រូវការការសម្គាល់អក្សរ",

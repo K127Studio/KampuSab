@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
 import { Article, Box, Card, CardContent, Heading, Paragraph } from "@dem-ui/core";
+import { pageMetadata } from "@/i18n/metadata";
 import { getI18n } from "@/i18n/server";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.terms.title };
-}
+export const generateMetadata = () => pageMetadata("terms");
 
 export default async function TermsPage() {
   const t = (await getI18n()).t.terms;

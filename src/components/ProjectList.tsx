@@ -35,7 +35,7 @@ export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
           </CardContent>
         </Card>
       )}
-      <Box className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <Box className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
         {projects.map((p) => (
           <Card key={p.id} className="flex flex-col">
             <CardHeader

@@ -45,6 +45,18 @@
   --ui-on-success: #4f2c1d;
   --ui-on-warning: #4f2c1d;
 
+  /* One pale colour for each step on the home page. */
+  --ks-sun: #fff5b8;
+  --ks-mint: #cdf3d5;
+  --ks-sky: #d5ebfa;
+  --ks-coral: #ffded6;
+  /* The round icon or number on each of them. */
+  --ks-sun-chip: var(--ui-surface);
+  --ks-mint-chip: var(--ui-surface);
+  --ks-sky-chip: var(--ui-surface);
+  --ks-coral-chip: var(--ui-surface);
+  --ks-page: var(--ui-surface-muted);
+
   --ks-error: #b3261e; /* the danger coral is a fill, too pale for text */
 
   --ui-radius-control: 14px;
@@ -64,6 +76,7 @@
 }
 
 [data-theme~="neobrutalism"][data-mode="dark"] {
+  color-scheme: dark;
   --color-black: #0c1510;
   --ui-background: #1b2a21;
   --ui-surface: #2a3f32;
@@ -71,6 +84,16 @@
   --ui-foreground: #f6fff7;
   --ui-foreground-muted: #cfe6d4;
   --ui-focus: #fdec75;
+  /* Same lightness and strength for the four, so that none looks muddy or stands out. */
+  --ks-sun: oklch(0.42 0.075 305); /* a dark yellow is only brown: plum sets off the yellow chip */
+  --ks-mint: oklch(0.42 0.075 160);
+  --ks-sky: oklch(0.42 0.075 245);
+  --ks-coral: oklch(0.42 0.075 10);
+  --ks-sun-chip: #fdec75;
+  --ks-mint-chip: #b5eec0;
+  --ks-sky-chip: #b9defa;
+  --ks-coral-chip: #ffc3b8;
+  --ks-page: #212f28;
   --ks-error: #ffb4a9;
 }
 
