@@ -6,6 +6,8 @@
 
 **An AI Khmer subtitle translator for MKV videos.** Choose a video with subtitles in English or another language. KampuSab reads them, translates them into Khmer with Google Gemini, and gives you back the same video with both subtitles: the original ones, and Khmer already on.
 
+**Try it at <https://k127.dev/kampuSab>.**
+
 It is a web app, but the video is never uploaded and never re-encoded: the browser reads it on your device and adds the Khmer track there. Only the text of the subtitles is sent, to the app and to Gemini.
 
 **Contents:** [Features](#features) · [Requirements](#requirements) · [Getting started](#getting-started) · [How to use it](#how-to-use-it) · [Supported subtitles](#supported-subtitles) · [Gemini keys](#gemini-keys) · [Configuration](#configuration) · [Known limits](#known-limits) · [Privacy and safety](#privacy-and-safety) · [Putting it online](#putting-it-online) · [How it works](#how-it-works) · [Development](#development) · [Terms of use](#terms-of-use) · [Licence](#licence) · [Fonts](#fonts)
@@ -32,6 +34,8 @@ It is a web app, but the video is never uploaded and never re-encoded: the brows
 The fonts are included. FFmpeg is needed only to run the tests.
 
 ## Getting started
+
+To run the app on your computer:
 
 ```sh
 git clone https://github.com/K127Studio/KampuSab.git
@@ -86,12 +90,12 @@ The source language is detected from the text, with the track's language tag as 
 
 ## Gemini keys
 
-| | Connected in the browser | Shared, in `.env` |
+| | Connected in the browser | Shared by the site |
 | --- | --- | --- |
 | Used by | That browser only | The command line, and every browser without a key of its own |
 | Daily limit | None from the app | 5 new videos a day for each browser. You can change it |
 | Models | Automatic, or the one you prefer | `GEMINI_MODEL`, or the defaults |
-| Kept in | An `HttpOnly` cookie, for 30 days | The `.env` file |
+| Kept in | An `HttpOnly` cookie, for 30 days | The `.env` file on a computer, a secret on Cloudflare |
 
 - A key connected in the browser is never written to disk by the app. It is in memory only while a translation runs.
 - The day of the limit changes at midnight in Cambodia. Resuming, editing and saving do not count, except when a video begun with a browser's own key goes on with the shared one.
@@ -99,7 +103,7 @@ The source language is detected from the text, with the track's language tag as 
 
 ## Configuration
 
-Every setting is optional. Copy `.env.example` to `.env`, which is not tracked by git, and restart the app after changing it.
+Every setting is optional. Copy `.env.example` to `.env`, which is not tracked by git, and restart the app after changing it. On Cloudflare the same settings are variables and secrets: see [Putting it online](#putting-it-online).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -127,7 +131,7 @@ It is downloaded when needed and attached to every video.
 
 ## Privacy and safety
 
-- **What is sent.** Subtitle text, speaker names and your glossary go to the app's server and to Google Gemini. With a free key, Google may use that text to improve its products. The video and audio never leave your device.
+- **What is sent.** Subtitle text, speaker names and your glossary go to the app, which runs on Cloudflare, and to Google Gemini. With a free key, Google may use that text to improve its products. The video and audio never leave your device.
 - **Copies on your device.** The browser keeps the last 5 videos you chose in its own storage, where only this site can read them. Deleting a project deletes its copy, and so does clearing the site data.
 - **Who sees a project.** Only the browser that created it. There is no login: a session cookie decides, so clearing cookies means losing access to the projects.
 - **How long projects last.** They are saved on the server. Those not opened for 30 days are deleted.

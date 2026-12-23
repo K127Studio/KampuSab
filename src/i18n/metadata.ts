@@ -35,7 +35,7 @@ type Page = keyof typeof en;
 const km: typeof en = {
   home: {
     title: "KampuSab · បកប្រែអក្សររត់ខ្មែរដោយ AI (Khmer Subtitles)",
-    description: "KampuSab បកប្រែអក្សររត់វីដេអូ MKV ជាភាសាខ្មែរដោយ AI។ ជ្រើសរើសវីដេអូ រួចទទួលបាន MKV ថ្មីដែលមានអក្សររត់ខ្មែរ (Khmer subtitles) ដោយរក្សារូបភាព និងសំឡេងដើម។",
+    description: "KampuSab បកប្រែអក្សររត់វីដេអូ MKV ជាភាសាខ្មែរដោយ AI។ ជ្រើសរើសវីដេអូ រួចទទួលបានវាមកវិញជាមួយអក្សររត់ខ្មែរ (Khmer subtitles) ដោយរក្សារូបភាព និងសំឡេងដើម។",
   },
   guide: {
     title: "របៀបដាក់អក្សររត់ខ្មែរក្នុងវីដេអូ MKV · KampuSab",
