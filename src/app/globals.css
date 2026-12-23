@@ -1,26 +1,117 @@
 @import "tailwindcss";
+@import "@dem-ui/next/styles.css";
+@import "@dem-ui/theme-neobrutalism/theme.css";
+@import "@fontsource/unbounded/700.css";
+@import "@fontsource/rubik/400.css";
+@import "@fontsource/rubik/500.css";
+@import "@fontsource/rubik/700.css";
+@import "@fontsource/kantumruy-pro/400.css";
+@import "@fontsource/kantumruy-pro/700.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@source "../";
+@source "../../dem-ui.config.ts";
+
+/* KampuSab over the neobrutalism theme: the mascot's mint, yellow, coral and chocolate. */
+[data-theme~="neobrutalism"] {
+  --color-black: #4f2c1d; /* the theme draws every border with it */
+
+  --ui-background: #eefaf0;
+  --ui-surface: #fffdf7;
+  --ui-surface-muted: #dff5e4;
+  --ui-foreground: #4f2c1d;
+  --ui-foreground-muted: #7a5443;
+  --ui-border: var(--color-black);
+  --ui-border-strong: var(--color-black);
+  --ui-focus: #2f7d4f;
+  --ui-overlay: rgb(79 44 29 / 0.6);
+
+  --ui-primary: #fdec75;
+  --ui-secondary: #b5eec0;
+  --ui-accent: #ffc3b8;
+  --ui-danger: #ff9285;
+  --ui-success: #8fe3a4;
+  --ui-warning: #ffc46b;
+  --ui-on-primary: #4f2c1d;
+  --ui-on-secondary: #4f2c1d;
+  --ui-on-accent: #4f2c1d;
+  --ui-on-danger: #4f2c1d;
+  --ui-on-success: #4f2c1d;
+  --ui-on-warning: #4f2c1d;
+
+  --ks-error: #b3261e; /* the danger coral is a fill, too pale for text */
+
+  --ui-radius-control: 14px;
+  --ui-radius-card: 24px;
+  --ui-radius-modal: 28px;
+  --ui-radius-badge: 999px;
+
+  --ui-shadow-control: 4px 4px 0 var(--color-black);
+  --ui-shadow-card: 6px 6px 0 var(--color-black);
+  --ui-shadow-modal: 10px 10px 0 var(--color-black);
+
+  /* Kantumruy Pro takes over for Khmer, which the Latin fonts lack. */
+  --ui-font-display: "Unbounded", "Kantumruy Pro", ui-sans-serif, sans-serif;
+  --ui-font-body: "Rubik", "Kantumruy Pro", ui-sans-serif, sans-serif;
+  --ui-font-interactive: "Rubik", "Kantumruy Pro", ui-sans-serif, sans-serif;
+  --ui-button-transform: none;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme~="neobrutalism"][data-mode="dark"] {
+  --color-black: #0c1510;
+  --ui-background: #1b2a21;
+  --ui-surface: #2a3f32;
+  --ui-surface-muted: #355040;
+  --ui-foreground: #f6fff7;
+  --ui-foreground-muted: #cfe6d4;
+  --ui-focus: #fdec75;
+  --ks-error: #ffb4a9;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* The mascot's moves in the translation overlay. */
+@keyframes ks-bob { 50% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes ks-type { 25% { transform: rotate(-2deg); } 75% { transform: translateY(3px) rotate(2deg); } }
+@keyframes ks-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes ks-dance {
+  0%, 100% { transform: translateX(-16px) rotate(-8deg); }
+  25%, 75% { transform: translateY(-14px); }
+  50% { transform: translateX(16px) rotate(8deg); }
+}
+@keyframes ks-breathe { 50% { transform: scale(1.04, 0.97); } }
+@keyframes ks-walk {
+  0%, 100% { transform: translateX(-70px); }
+  48% { transform: translateX(70px); }
+  52% { transform: translateX(70px) scaleX(-1); }
+  96% { transform: translateX(-70px) scaleX(-1); }
+}
+@keyframes ks-shake { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+@keyframes ks-spin { 0%, 60% { transform: none; } 100% { transform: rotate(360deg); } }
+@keyframes ks-jump {
+  0%, 100% { transform: scale(1.08, 0.92); }
+  50% { transform: translateY(-34px) scale(0.96, 1.05); }
+}
+@keyframes ks-pat { 40% { transform: scale(1.15, 0.85); } 70% { transform: translateY(-26px) scale(0.95, 1.08); } }
+@keyframes ks-heart { from { opacity: 1; } to { opacity: 0; transform: translateY(-130px) scale(1.6); } }
+@keyframes ks-phrase { from { opacity: 0; transform: translateY(10px); } }
+
+.animate-ks-bob, .ks-bob { animation: ks-bob 1.4s ease-in-out infinite; }
+.ks-type { animation: ks-type 0.5s ease-in-out infinite; }
+.ks-sway { animation: ks-sway 1.6s ease-in-out infinite; transform-origin: bottom; }
+.ks-dance { animation: ks-dance 1.1s ease-in-out infinite; }
+.ks-breathe { animation: ks-breathe 3s ease-in-out infinite; transform-origin: bottom; }
+.ks-walk { animation: ks-walk 5s linear infinite; }
+.ks-shake { animation: ks-shake 0.25s linear infinite; }
+.ks-spin { animation: ks-spin 2.4s ease-in-out infinite; }
+.ks-jump { animation: ks-jump 0.8s ease-in-out infinite; transform-origin: bottom; }
+.ks-pat { animation: ks-pat 0.5s ease-out; transform-origin: bottom; }
+.ks-phrase { animation: ks-phrase 0.4s ease-out; }
+.ks-heart {
+  position: absolute; top: 30%; font-size: 1.75rem; opacity: 0; pointer-events: none;
+  animation: ks-heart 1.1s ease-out;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  [class*="ks-"] { animation: none !important; }
 }
+
+/* Khmer letters are drawn smaller than Latin ones at the same size. */
+html:lang(km) { font-size: 18px; }

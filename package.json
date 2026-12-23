@@ -1,26 +1,41 @@
 {
-  "name": "subtitle-translator",
+  "name": "kampusab",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "next start -H 127.0.0.1",
+    "lint": "eslint",
+    "test": "vitest run --testTimeout 20000",
+    "typecheck": "tsc --noEmit",
+    "translate": "tsx src/cli.ts"
   },
   "dependencies": {
+    "@dem-ui/core": "^0.3.0",
+    "@dem-ui/next": "^0.1.0",
+    "@dem-ui/theme-neobrutalism": "^0.1.0",
+    "@fontsource/kantumruy-pro": "^5.3.1",
+    "@fontsource/rubik": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
+    "@google/genai": "^3.12.0",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }
