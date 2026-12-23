@@ -55,12 +55,11 @@
   --ks-mint-chip: var(--ui-surface);
   --ks-sky-chip: var(--ui-surface);
   --ks-coral-chip: var(--ui-surface);
-  --ks-honey: var(--ks-sky); /* sky by day, warm honey at night */
-  --ks-honey-chip: var(--ks-sky-chip);
   --ks-plain: var(--ui-surface); /* cards without a colour of their own by day, petrol at night */
-  --ks-leaf: var(--ui-surface); /* the same by day, the green of the video step at night */
-  --ks-leaf-chip: var(--ui-accent);
   --ks-mark: currentColor; /* numbers, bullets and quotation marks: ink by day, the colour of the chip at night */
+  /* Small fills with dark ink, next to the primary and the accent. */
+  --ks-fill-mint: #b5eec0;
+  --ks-fill-sky: #bfdff8;
   --ks-page: var(--ui-surface-muted);
   --ks-crosses: #a9e2b6;
 
@@ -112,11 +111,9 @@
   --ks-mint-chip: #9fe8b3;
   --ks-sky-chip: #c3ccff;
   --ks-coral-chip: #f9ab9d;
-  --ks-honey: oklch(0.45 0.095 58); /* towards copper: a dark honey is only mud */
-  --ks-honey-chip: #ffd68a;
   --ks-plain: var(--ks-sun);
-  --ks-leaf: var(--ks-mint);
-  --ks-leaf-chip: var(--ks-mint-chip);
+  --ks-fill-mint: #9fe8b3;
+  --ks-fill-sky: #a9d3f5;
   --ks-page: var(--ui-background);
   --ks-crosses: oklch(0.34 0.055 163);
   --ks-error: #ffb0a5;

@@ -6,9 +6,7 @@ export const TINTS = {
   mint: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-mint)] [--ks-chip:var(--ks-mint-chip)]",
   sky: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-sky)] [--ks-chip:var(--ks-sky-chip)]",
   coral: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-coral)] [--ks-chip:var(--ks-coral-chip)]",
-  honey: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-honey)] [--ks-chip:var(--ks-honey-chip)]",
   plain: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-plain)] [--ks-chip:var(--ks-sun-chip)]",
-  leaf: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-leaf)] [--ks-chip:var(--ks-leaf-chip)]",
 };
 
 /** The round icon or number of a tinted card. Its colour is always light, so its ink is always dark. */

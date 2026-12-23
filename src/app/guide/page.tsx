@@ -15,12 +15,18 @@ import { SESSION_DAYS } from "@/lib/session";
 /** One pose per step of `guide.steps`, and one icon per step of `guide.inside`, in the same order. */
 const POSES: MascotPose[] = ["wave", "talk", "work", "happy"];
 const ICONS = [FileOutput, Users, Languages, ShieldCheck, AlignCenter, PackageCheck];
+/**
+ * Large coloured cards only open and close the page: what is to be read sits on a plain surface, and colour
+ * is a small sign with a meaning. Yellow has to do with Gemini, mint with the visitor's own files.
+ */
+const FILES = "bg-(--ks-fill-mint)";
+const GEMINI = "bg-primary";
 /** One look per part of `guide.yours`, in the same order. */
 const YOURS = [
-  { icon: Cookie, tint: TINTS.sun },
-  { icon: FolderLock, tint: TINTS.mint },
-  { icon: KeyRound, tint: TINTS.honey },
-  { icon: Lightbulb, tint: TINTS.coral },
+  { icon: Cookie, fill: "bg-(--ks-fill-sky)" },
+  { icon: FolderLock, fill: FILES },
+  { icon: KeyRound, fill: GEMINI },
+  { icon: Lightbulb, fill: "bg-accent" },
 ];
 
 export const generateMetadata = () => pageMetadata("guide");
@@ -44,7 +50,7 @@ export default async function GuidePage() {
       <Box as="ol" className="grid gap-8 sm:grid-cols-2 2xl:grid-cols-4">
         {t.steps.map((step, i) => (
           <Box as="li" key={step.title} className="relative flex">
-            <Card className={`flex-1 ${TINTS.plain}`}>
+            <Card className={`flex-1 ${TINTS.sun}`}>
               <CardContent className="flex h-full flex-col items-center gap-3 text-center">
                 <Mascot pose={POSES[i]} className="h-32 w-auto" />
                 <Heading level={2} size="lg"><Text className="text-(--ks-mark)">{i + 1}.</Text> {step.title}</Heading>
@@ -63,21 +69,22 @@ export default async function GuidePage() {
         <Heading level={2}>{t.insideTitle}</Heading>
         <Paragraph isMuted className="mt-2 ps-1">{t.insideIntro}</Paragraph>
       </Box>
-      <Card className={TINTS.leaf}>
+      <Card>
         <CardContent>
           <Box as="ol" className="flex flex-col">
             {t.inside.map((step, i) => {
               const Icon = ICONS[i];
+              const usesGemini = i >= 1 && i <= 3;
               return (
                 <Box as="li" key={step.title} className="flex gap-5">
                   <Box className="flex flex-col items-center">
-                    <Box as="span" className="grid size-14 shrink-0 place-items-center rounded-full border-(length:--ui-border-width) border-black bg-(--ks-chip) text-on-accent">
+                    <Box as="span" className={`grid size-14 shrink-0 place-items-center rounded-full border-(length:--ui-border-width) border-black text-on-primary ${usesGemini ? GEMINI : FILES}`}>
                       <Icon aria-hidden />
                     </Box>
-                    {i < t.inside.length - 1 && <ArrowDown aria-hidden strokeWidth={3} className="my-4 shrink-0 text-(--ks-mark)" />}
+                    {i < t.inside.length - 1 && <ArrowDown aria-hidden strokeWidth={3} className="my-4 shrink-0 text-foreground-muted" />}
                   </Box>
                   <Box className="pt-1 pb-5">
-                    <Heading level={3} size="md">{step.title}{i >= 1 && i <= 3 && <Badge size="sm" className="ml-3">Gemini</Badge>}</Heading>
+                    <Heading level={3} size="md">{step.title}{usesGemini && <Badge size="sm" variant="primary" className="ml-3">Gemini</Badge>}</Heading>
                     <Paragraph className="mt-1">{step.text}</Paragraph>
                   </Box>
                 </Box>
@@ -92,17 +99,17 @@ export default async function GuidePage() {
       </Box>
       <Box className="grid gap-6 lg:grid-cols-2">
         {t.yours(SESSION_DAYS).map((part, i) => {
-          const { icon: Icon, tint } = YOURS[i];
+          const { icon: Icon, fill } = YOURS[i];
           return (
-            <Card key={part.title} className={tint}>
-              <CardContent className="flex flex-col gap-4">
-                <Box className="flex items-center gap-4">
-                  <Box as="span" className={CHIP}>
-                    <Icon aria-hidden />
-                  </Box>
-                  <Heading level={3} size="md">{part.title}</Heading>
+            <Card key={part.title} className="overflow-hidden">
+              <Box className={`flex items-center gap-4 border-b-(length:--ui-border-width) border-black px-6 py-4 ${fill}`}>
+                <Box as="span" className={`${CHIP} [--ks-chip:#fffdf7]`}>
+                  <Icon aria-hidden />
                 </Box>
-                <List items={part.points} className="marker:text-(--ks-mark)" />
+                <Heading level={3} size="md" className="text-on-primary">{part.title}</Heading>
+              </Box>
+              <CardContent className="not-first:pt-5">
+                <List items={part.points} />
               </CardContent>
             </Card>
           );

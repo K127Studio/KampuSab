@@ -94,7 +94,7 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
           <Small isMuted>{t.overlay.background}</Small>
           <Box className="flex flex-wrap justify-center gap-3">
             <StopButton id={project.id} />
-            <Button variant="outline" onClick={onHide}>{t.overlay.hide}</Button>
+            <Button variant="primary" onClick={onHide}>{t.overlay.hide}</Button>
           </Box>
         </Box>
       </ModalFooter>

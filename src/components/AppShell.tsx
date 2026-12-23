@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AdminShell, Box, Link, LocaleSwitch, Small, Strong, Switch, useThemeMode } from "@dem-ui/core";
-import { BookOpen, Clapperboard, FolderHeart } from "lucide-react";
+import { BookOpen, Clapperboard, FolderHeart, Moon } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES } from "@/i18n/messages";
 import { Mascot } from "./Mascot";
@@ -55,8 +55,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               onChange={(code) => { rememberLocale(code); router.refresh(); }}
               triggerProps={{ size: "sm", variant: "outline" }}
               size="sm"
+              className="sm:mr-4"
             />
-            <Switch checked={isDark} onChange={setIsDark} label={t.shell.dark} size="sm" />
+            {/* As tall as the language button, with its corners, shadow and lettering. A phone has room only for the moon. */}
+            <Box className="relative flex">
+              <Switch
+                checked={isDark} onChange={setIsDark} label={t.shell.dark}
+                classNames={{
+                  root: "items-center",
+                  track: "h-8 w-16 items-center rounded-(--ui-radius-control) px-1 shadow-control",
+                  thumb: `size-6 rounded-lg ${isDark ? "translate-x-8 bg-on-secondary" : ""}`,
+                  label: "sr-only font-bold sm:not-sr-only",
+                }}
+              />
+              <Moon aria-hidden className={`pointer-events-none absolute inset-y-0 my-auto size-5 ${isDark ? "left-2.5" : "left-12"}`} />
+            </Box>
           </>
         ),
       }}

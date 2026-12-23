@@ -26,8 +26,8 @@ export default defineConfig({
     switch: { slots: { track: "rounded-full", thumb: "rounded-full" } },
     // Without the extra room on top, buttons touch the line above them.
     card: { variants: { footerBorder: { true: { footer: "border-black not-first:pt-5 pb-6" } } } },
-    // Yellow is for actions and what is selected, red for errors and deleting: headers and closing are neither.
-    modal: { slots: { header: "bg-surface-muted text-foreground", close: `${CONTROL} hover:bg-primary hover:text-on-primary` } },
+    // Yellow is for actions and what is selected, red for errors, deleting, stopping and closing: headers are neither.
+    modal: { slots: { header: "bg-surface-muted text-foreground", close: `${CONTROL} bg-danger text-on-danger` } },
     dataTable: { slots: { root: CARD, head: "bg-surface text-foreground" } },
     // On a surface of its own, like the accordions: its borders are lost on a dark page. The frame is the wrapper's.
     table: {
