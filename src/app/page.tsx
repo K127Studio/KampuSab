@@ -4,7 +4,8 @@ import { geminiFromEnv } from "@/core/gemini";
 import { getI18n } from "@/i18n/server";
 import { connectionView } from "@/server/connection";
 import { currentOwner } from "@/server/session";
-import { dailyLimit, videosLeft } from "@/server/usage";
+import { ask } from "@/server/projects";
+import { dailyLimit } from "@/server/usage";
 import { ChooseAccess } from "@/components/GeminiKey";
 import { Mascot } from "@/components/Mascot";
 import { NewProject } from "@/components/NewProject";
@@ -13,7 +14,7 @@ import { TINTS } from "@/components/StepCard";
 export default async function HomePage() {
   const { t } = await getI18n();
   const connection = await connectionView();
-  const left = await videosLeft(await currentOwner());
+  const left = await ask(await currentOwner(), "videosLeft");
   const free = geminiFromEnv() ? { left, total: left === undefined ? undefined : dailyLimit() } : undefined;
   return (
     <Box className="flex flex-col gap-8">

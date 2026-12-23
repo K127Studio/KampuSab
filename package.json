@@ -2,6 +2,7 @@
   "name": "kampusab",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
@@ -9,7 +10,10 @@
     "lint": "eslint",
     "test": "vitest run --testTimeout 20000",
     "typecheck": "tsc --noEmit",
-    "translate": "tsx src/cli.ts"
+    "translate": "tsx src/cli.ts",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
+    "preview": "npm run build:cloudflare && wrangler dev",
+    "deploy": "npm run build:cloudflare && wrangler deploy"
   },
   "dependencies": {
     "@dem-ui/core": "^0.3.0",
@@ -18,6 +22,7 @@
     "@fontsource/rubik": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
     "@google/genai": "^3.12.0",
+    "@opennextjs/cloudflare": "^1.21.2",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -35,6 +40,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

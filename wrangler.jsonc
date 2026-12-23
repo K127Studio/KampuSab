@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kampusab",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // One object for each visitor: their projects, and their translations while they run.
+  "durable_objects": { "bindings": [{ "name": "VISITORS", "class_name": "Visitor" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Visitor"] }],
+  // The only address: the cookies with the visitors' keys must not work on a second one.
+  "routes": [{ "pattern": "k127.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

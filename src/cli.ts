@@ -43,7 +43,7 @@ async function main() {
     translator,
     title: values.fake ? "Khmer (TEST, not a translation)" : "Khmer",
     track: values.track === undefined ? undefined : Number(values.track),
-    font: { name: path.basename(font.file), family: font.family, data: await readFile(font.file) },
+    font: { ...font, data: font.data ?? await readFile(path.join("public", "fonts", font.name)) },
     onProgress: (done, total) => console.log(`${done}/${total}`),
   });
   const partial = `${output}.partial`;

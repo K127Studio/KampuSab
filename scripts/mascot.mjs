@@ -1,4 +1,4 @@
-// Draws every mascot variant from KampuCha.png. Run: node scripts/mascot.mjs
+// Draws every mascot variant from KampuSab.png. Run: node scripts/mascot.mjs
 import sharp from "sharp";
 
 const W = 717, H = 981;
@@ -8,7 +8,7 @@ const svg = (body, w = W, h = H) =>
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
 const line = `fill="none" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round"`;
 
-const source = await sharp("KampuCha.png").ensureAlpha().resize(W, H, { fit: "fill" }).png().toBuffer();
+const source = await sharp("KampuSab.png").ensureAlpha().resize(W, H, { fit: "fill" }).png().toBuffer();
 // One tooth of the hood is transparent in the source: paint it white from behind.
 const base = await sharp(svg(`<path d="M505 226 L566 264 L534 270 Z" fill="#fff"/>`))
   .composite([{ input: source }]).png().toBuffer();

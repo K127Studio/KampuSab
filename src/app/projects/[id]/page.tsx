@@ -2,11 +2,11 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
 import { pageMetadata } from "@/i18n/metadata";
-import { getOwnProject } from "@/server/projects";
+import { ask } from "@/server/projects";
 import { currentOwner } from "@/server/session";
 
 /** Asked for twice, by the metadata and by the page, but read once. */
-const load = cache(async (id: string) => getOwnProject(id, await currentOwner()));
+const load = cache(async (id: string) => ask(await currentOwner(), "getOwnProject", id));
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">) {
   return pageMetadata("review", (await load((await params).id))?.name);

@@ -43,3 +43,8 @@ next-env.d.ts
 
 # translation projects
 /data/
+
+# cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars*

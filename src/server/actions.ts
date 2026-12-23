@@ -2,11 +2,9 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { geminiFromEnv } from "@/core/gemini";
-import { translatorFor, usableModels } from "@/core/models";
 import { MAX_SUBTITLES } from "@/lib/site";
 import { currentConnection, forgetConnection, saveConnection } from "./connection";
-import * as projects from "./projects";
+import { ask } from "./projects";
 import { currentOwner } from "./session";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -20,19 +18,10 @@ async function attempt<T>(task: () => Promise<T>): Promise<Result<T>> {
   }
 }
 
-/** The visitor's own key when there is one, otherwise the site's. */
-async function access(): Promise<projects.Access> {
-  const connection = await currentConnection();
-  if (connection) return { translator: translatorFor(connection), isShared: false };
-  const translator = geminiFromEnv();
-  if (!translator) throw new Error("noKey");
-  return { translator, isShared: true };
-}
-
 export async function connectKey(text: string): Promise<Result<void>> {
   return attempt(async () => {
     const key = String(text).trim();
-    await saveConnection({ key, models: await usableModels(key) });
+    await saveConnection({ key, models: await ask(await currentOwner(), "usableModels", key) });
     refresh();
   });
 }
@@ -48,14 +37,6 @@ export async function disconnectKey(): Promise<Result<void>> {
   return attempt(async () => {
     await forgetConnection();
     refresh();
-  });
-}
-
-/** Runs `task` only on a project of the visitor's own. */
-function onOwn<T>(id: string, task: () => Promise<T>): Promise<Result<T>> {
-  return attempt(async () => {
-    if (!(await projects.getOwnProject(id, await currentOwner()))) throw new Error("noProject");
-    return task();
   });
 }
 
@@ -75,25 +56,25 @@ export async function createProject(video: NewVideo) {
   return attempt(async () => {
     const { data } = NewVideo.safeParse(video);
     if (!data) throw new Error("badVideo");
-    return projects.createProject(await currentOwner(), await access(), data);
+    return ask(await currentOwner(), "createProject", await currentConnection(), data);
   });
 }
 export async function resumeProject(id: string) {
-  return onOwn(id, async () => projects.resumeTranslation(id, await currentOwner(), await access()));
+  return attempt(async () => ask(await currentOwner(), "resumeProject", id, await currentConnection()));
 }
 export async function stopProject(id: string) {
-  return onOwn(id, () => projects.stopTranslation(id));
+  return attempt(async () => ask(await currentOwner(), "stopProject", id));
 }
 export async function saveLine(id: string, line: number, text: string) {
-  return onOwn(id, () => projects.saveLine(id, line, text));
+  return attempt(async () => ask(await currentOwner(), "saveLine", id, line, text));
 }
 /** The Khmer track, for the browser to put into the video. */
 export async function khmerTrack(id: string) {
-  return onOwn(id, () => projects.khmerTrack(id));
+  return attempt(async () => ask(await currentOwner(), "khmerTrack", id));
 }
 export async function recordExport(id: string) {
-  return onOwn(id, () => projects.recordExport(id));
+  return attempt(async () => ask(await currentOwner(), "recordExport", id));
 }
 export async function deleteProject(id: string) {
-  return onOwn(id, () => projects.deleteProject(id));
+  return attempt(async () => ask(await currentOwner(), "deleteProject", id));
 }

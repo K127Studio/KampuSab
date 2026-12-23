@@ -16,6 +16,7 @@ import { errorText, languageName } from "@/i18n/messages";
 import {
   formatDate, seconds, shownStatus, type ProjectLine, type ProjectView,
 } from "@/lib/project";
+import { BASE_PATH } from "@/lib/site";
 import { download, findVideo, forgetOriginal, isUnreadable, rememberVideo } from "@/lib/video";
 import { khmerTrack, recordExport, resumeProject, saveLine } from "@/server/actions";
 import { AutoRefresh } from "./AutoRefresh";
@@ -104,7 +105,12 @@ export function Review({ project }: { project: ProjectView }) {
     try {
       const track = await khmerTrack(project.id);
       if (!track.ok) throw new Error(track.error);
-      const video = await addKhmerTrack(file, track.data);
+      const { font, ...rest } = track.data;
+      const data: Uint8Array = font.data ?? await fetch(`${BASE_PATH}/fonts/${font.name}`).then((r) => {
+        if (!r.ok) throw new Error("badFont");
+        return r.arrayBuffer().then((b) => new Uint8Array(b));
+      });
+      const video = await addKhmerTrack(file, { ...rest, font: { name: font.name, data } });
       const saved = await recordExport(project.id);
       if (!saved.ok) throw new Error(saved.error);
       download(video, saved.data);
@@ -166,7 +172,7 @@ export function Review({ project }: { project: ProjectView }) {
         {isTranslating && isOverlayHidden && (
           // Stretched: a button with an icon is taller than one without.
           <Box className="flex items-stretch gap-4 whitespace-nowrap">
-            <Button variant="accent" onClick={() => setIsOverlayHidden(false)}>{t.overlay.show}</Button>
+            <Button variant="primary" onClick={() => setIsOverlayHidden(false)}>{t.overlay.show}</Button>
             <StopButton id={project.id} />
           </Box>
         )}
@@ -178,7 +184,7 @@ export function Review({ project }: { project: ProjectView }) {
         <FormNote tone="warning">{t.review.testNote}</FormNote>
       )}
       <Spacer height="xs" />
-      <Card>
+      <Card className={TINTS.plain}>
         <CardContent className="flex items-center gap-6">
           <Mascot
             pose={isReady ? "happy" : project.error === "stopped" ? "sleep" : project.status === "failed" ? "oops" : "work"}
@@ -306,7 +312,7 @@ export function Review({ project }: { project: ProjectView }) {
           {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
         </ModalBody>
         <ModalFooter>
-          <Button variant="outline" icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>
+          <Button variant="primary" icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>
           {!lastExport && exportButton}
         </ModalFooter>
       </Modal>

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseAss } from "../src/core/ass";
-import { bundledFont } from "../src/core/font";
+import { BUNDLED_FONT } from "../src/core/font";
 import { addKhmerTrack, readSubtitles, subtitleTracks } from "../src/core/matroska";
 import { translateMkv } from "../src/core/pipeline";
 import { FakeTranslator } from "../src/core/translator";
@@ -35,7 +35,7 @@ const ffmpeg = (...args: string[]) =>
   execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { encoding: "utf8" });
 const hash = (file: string, stream: string) =>
   ffmpeg("-i", file, "-map", stream, "-c", "copy", "-f", "streamhash", "-");
-const FONT = { name: "NotoSansKhmer-Regular.ttf", family: "Noto Sans Khmer", data: readFileSync(bundledFont().file) };
+const FONT = { name: "NotoSansKhmer-Regular.ttf", family: "Noto Sans Khmer", data: readFileSync(`public/fonts/${BUNDLED_FONT.name}`) };
 const save = async (video: Blob, output: string) => writeFileSync(output, new Uint8Array(await video.arrayBuffer()));
 async function translate(input: string, output: string) {
   const { video, ...result } = await translateMkv(await openAsBlob(input), { translator: new FakeTranslator(), font: FONT });

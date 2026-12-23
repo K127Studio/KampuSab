@@ -8,7 +8,7 @@
 
 It is a web app, but the video is never uploaded and never re-encoded: the browser reads it on your device and adds the Khmer track there. Only the text of the subtitles is sent, to the app and to Gemini.
 
-**Contents:** [Features](#features) · [Requirements](#requirements) · [Getting started](#getting-started) · [How to use it](#how-to-use-it) · [Supported subtitles](#supported-subtitles) · [Gemini keys](#gemini-keys) · [Configuration](#configuration) · [Known limits](#known-limits) · [Privacy and safety](#privacy-and-safety) · [Putting it online](#putting-it-online) · [How it works](#how-it-works) · [Development](#development) · [Terms of use](#terms-of-use) · [Fonts](#fonts)
+**Contents:** [Features](#features) · [Requirements](#requirements) · [Getting started](#getting-started) · [How to use it](#how-to-use-it) · [Supported subtitles](#supported-subtitles) · [Gemini keys](#gemini-keys) · [Configuration](#configuration) · [Known limits](#known-limits) · [Privacy and safety](#privacy-and-safety) · [Putting it online](#putting-it-online) · [How it works](#how-it-works) · [Development](#development) · [Terms of use](#terms-of-use) · [Licence](#licence) · [Fonts](#fonts)
 
 ## Features
 
@@ -114,7 +114,7 @@ To change the subtitle font, pick one that supports Khmer on [Google Fonts](http
 KAMPUSAB_FONT_URL=https://fonts.google.com/specimen/Battambang
 ```
 
-It is downloaded once, kept in `data/fonts`, and attached to every video.
+It is downloaded when needed and attached to every video.
 
 ## Known limits
 
@@ -130,31 +130,27 @@ It is downloaded once, kept in `data/fonts`, and attached to every video.
 - **What is sent.** Subtitle text, speaker names and your glossary go to the app's server and to Google Gemini. With a free key, Google may use that text to improve its products. The video and audio never leave your device.
 - **Copies on your device.** The browser keeps the last 5 videos you chose in its own storage, where only this site can read them. Deleting a project deletes its copy, and so does clearing the site data.
 - **Who sees a project.** Only the browser that created it. There is no login: a session cookie decides, so clearing cookies means losing access to the projects.
-- **How long projects last.** They are saved on the server in `data/projects`, not tracked by git. Those not opened for 30 days are deleted when a new one is created.
+- **How long projects last.** They are saved on the server. Those not opened for 30 days are deleted.
 
 ## Putting it online
 
-The app is made to live at <https://k127.dev/kampuSab>. The root of the domain sends visitors there until it has a site of its own. To use another path, change `BASE_PATH` in [`src/lib/site.ts`](src/lib/site.ts).
-
-It needs a server that stays on, with a disk: a translation goes on for minutes after the request that started it, and projects are files in `data`. Serverless hosting, such as Vercel, does not fit. FFmpeg is not needed.
+The app lives at <https://k127.dev/kampuSab>, on [Cloudflare Workers](https://developers.cloudflare.com/workers/), through [OpenNext](https://opennext.js.org/cloudflare). The root of the domain sends visitors there until it has a site of its own.
 
 ```sh
-npm ci
-npm run build
-npm start
+npx wrangler login
+npm run deploy
+npx wrangler secret put GEMINI_API_KEY
 ```
 
-`npm start` listens on `127.0.0.1:3000`, so put a web server with HTTPS in front of it. With [Caddy](https://caddyserver.com), which takes care of the certificate, this is the whole configuration:
+The last command asks for the shared key. It is needed only once, and only if you want to offer free videos. The other variables of [Configuration](#configuration) go under `vars` in `wrangler.jsonc`: the `.env` files are not published, and the build stops if one of their keys ends up in the worker.
 
-```caddyfile
-k127.dev {
-	reverse_proxy 127.0.0.1:3000
-}
-```
+- **Projects and translations.** Each visitor has a [Durable Object](https://developers.cloudflare.com/durable-objects/) of their own, with their projects inside. It stays awake until a translation ends, also when the page is closed.
+- **Interrupted translations.** Publishing a new version stops the running ones. Finished lines are kept, and the visitor can press **Resume**.
+- **Plan.** The free Workers plan allows very little computing time for each request, and 50 requests to Google for each translation. If pages fail with error 1102, or long videos stop halfway, move to the paid plan.
+- **Daily limit.** It counts browsers, not people: clearing the cookies starts a new count. What finally protects a shared key is Google's own limit on it, so use a free one.
+- **Another address.** Change `ORIGIN` and `BASE_PATH` in [`src/lib/site.ts`](src/lib/site.ts), and `routes` in `wrangler.jsonc`.
 
-- Keep one instance only: running translations are held in its memory.
-- Whatever web server you use, it must pass on the `Host` and `X-Forwarded-Proto` headers and accept requests of 9 MB, the largest subtitle track.
-- The daily limit counts browsers, not people: clearing the cookies starts a new count. What finally protects a shared key is Google's own limit on it, so use a free one.
+`npm run preview` runs the same worker on your computer. The app also works on any server with Node.js and a disk, with `npm run build` and `npm start`: projects are then files in `data`.
 
 ## How it works
 
@@ -174,6 +170,8 @@ Built with Next.js, React, TypeScript, Tailwind CSS and [Dem UI](https://github.
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build`, `npm start` | Production build and server |
+| `npm run preview` | The app in Cloudflare's runtime, on your computer |
+| `npm run deploy` | Publishes the app |
 | `npm test` | Tests. They need FFmpeg, but no Gemini key |
 | `npm run typecheck` | Type check |
 | `npm run lint` | Lint |
@@ -189,12 +187,15 @@ Built with Next.js, React, TypeScript, Tailwind CSS and [Dem UI](https://github.
 | `src/i18n/messages.ts` | Every text of the interface, in Khmer and English |
 | `src/i18n/metadata.ts` | Title and description of every page, for search results and link previews |
 | `tests` | Tests, run with Vitest |
-| `src/proxy.ts` | Gives each browser its session |
-| `src/lib/site.ts` | The path the app lives at |
+| `src/worker.ts`, `src/server/visitor.ts` | The entry on Cloudflare, and the Durable Object of each visitor |
+| `src/server/library.ts` | Projects and translations, the same on Cloudflare and on a computer |
+| `src/middleware.ts` | Gives each browser its session |
+| `src/lib/site.ts` | The address the app lives at |
 | `dem-ui.config.ts`, `src/app/globals.css` | Theme |
 | `public/fonts` | The included fonts and their licences |
 | `scripts/crosses.mjs` | Draws the pattern at the bottom of the pages |
-| `scripts/mascot.mjs` | Draws the mascot variants from `KampuCha.png` |
+| `scripts/preview.html` | The picture of shared links, `public/preview.png` |
+| `scripts/mascot.mjs` | Draws the mascot variants from `KampuSab.png` |
 
 To support another Gemini model, first try it on real dialogue, then add it to `DEFAULT_MODELS` in `src/core/gemini.ts`.
 
@@ -203,6 +204,10 @@ When previewing with FFmpeg, do not use the `subtitles=` filter: it breaks Khmer
 ## Terms of use
 
 Use KampuSab only with videos and subtitles that you own or have permission to translate. The full terms are in the app, at `/kampuSab/terms`, linked at the bottom of the side menu.
+
+## Licence
+
+The code is released under the [MIT License](LICENSE). The fonts keep their own licences.
 
 ## Fonts
 

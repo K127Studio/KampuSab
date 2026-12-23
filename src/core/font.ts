@@ -1,18 +1,12 @@
-import { access, mkdir, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
-
-/** The font attached to the MKV, and the family name the subtitles ask for. */
+/** The font attached to the video, and the family name the subtitles ask for. */
 export interface KhmerFont {
-  file: string;
+  name: string;
   family: string;
+  /** Missing for the bundled font, which everybody finds in `public/fonts`. */
+  data?: Uint8Array<ArrayBuffer>;
 }
 
-const inProject = (...parts: string[]) => path.join(/* turbopackIgnore: true */ process.cwd(), ...parts);
-
-export const bundledFont = (): KhmerFont => ({
-  file: inProject("public", "fonts", "NotoSansKhmer-Regular.ttf"),
-  family: "Noto Sans Khmer",
-});
+export const BUNDLED_FONT: KhmerFont = { name: "NotoSansKhmer-Regular.ttf", family: "Noto Sans Khmer" };
 
 /** The family in a Google Fonts link, either the page of a font or the address of its CSS. */
 export function familyOf(link: string): string | undefined {
@@ -38,7 +32,7 @@ async function get(url: string, userAgent: string): Promise<Response> {
 }
 
 /** Google answers old browsers with the whole font as TTF, and new ones with a file per script. */
-async function download(family: string, file: string) {
+async function download(family: string): Promise<KhmerFont> {
   const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}`;
   const [whole, byScript] = await Promise.all([
     get(url, "node").then((r) => r.text()),
@@ -46,24 +40,20 @@ async function download(family: string, file: string) {
   ]);
   const source = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/.exec(whole)?.[1];
   if (!source || !byScript.includes("/* khmer */")) throw new Error(`${family} has no Khmer`);
-  const font = Buffer.from(await (await get(source, "node")).arrayBuffer());
-  await mkdir(path.dirname(file), { recursive: true });
-  const partial = `${file}.${process.pid}.partial`;
-  await writeFile(partial, font);
-  await rename(partial, file);
+  const data = new Uint8Array(await (await get(source, "node")).arrayBuffer());
+  return { name: `${family.replaceAll(" ", "")}-Regular.ttf`, family, data };
 }
 
-/** The font of `KAMPUSAB_FONT_URL`, downloaded once and kept in `data/fonts`, or the bundled one. */
+const downloaded = new Map<string, KhmerFont>();
+
+/** The font of `KAMPUSAB_FONT_URL`, downloaded once and kept in memory, or the bundled one. */
 export async function subtitleFont(link = process.env.KAMPUSAB_FONT_URL): Promise<KhmerFont> {
-  if (!link?.trim()) return bundledFont();
+  if (!link?.trim()) return BUNDLED_FONT;
   const family = familyOf(link.trim());
   if (!family) throw new Error("badFont");
-  const file = inProject("data", "fonts", `${family.replaceAll(" ", "")}-Regular.ttf`);
-  const isKept = await access(file).then(() => true, () => false);
-  if (!isKept) {
-    await download(family, file).catch((cause) => {
-      throw new Error("badFont", { cause });
-    });
-  }
-  return { file, family };
+  const font = downloaded.get(family) ?? await download(family).catch((cause) => {
+    throw new Error("badFont", { cause });
+  });
+  downloaded.set(family, font);
+  return font;
 }

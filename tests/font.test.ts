@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bundledFont, familyOf, subtitleFont } from "../src/core/font";
+import { BUNDLED_FONT, familyOf, subtitleFont } from "../src/core/font";
 
 describe("subtitle font", () => {
   it("uses the bundled font without a link", async () => {
-    expect(await subtitleFont("")).toEqual(bundledFont());
-    expect(existsSync(bundledFont().file)).toBe(true);
+    expect(await subtitleFont("")).toEqual(BUNDLED_FONT);
+    expect(existsSync(`public/fonts/${BUNDLED_FONT.name}`)).toBe(true);
   });
 
   it.each([

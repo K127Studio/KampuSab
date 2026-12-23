@@ -1,5 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
+import { BASE_PATH, ORIGIN } from "@/lib/site";
 import type { Locale } from "./messages";
 import { getI18n } from "./server";
 
@@ -58,20 +59,25 @@ const TEXTS: Record<Locale, typeof en> = { km, en };
 /** What a visitor sees here is only theirs, so search engines have nothing to find. */
 const PRIVATE: Page[] = ["projects", "review"];
 
+/** Drawn by scripts/preview.html. */
+const PREVIEW = { url: `${BASE_PATH}/preview.png`, width: 1200, height: 630, alt: "KampuSab: your videos, in Khmer" };
+
 /** `video` names the page after a video, which tells its browser tab from the others. */
 export async function pageMetadata(page: Page, video?: string): Promise<Metadata> {
   const { locale } = await getI18n();
   const { title: usual, description } = TEXTS[locale][page];
   const title = video ? `${video.replace(/\.mkv$/i, "")} · KampuSab` : usual;
   return {
+    // Link previews need full addresses.
+    metadataBase: new URL(ORIGIN),
     title,
     description,
     applicationName: "KampuSab",
     openGraph: {
-      title, description, siteName: "KampuSab", type: "website",
+      title, description, siteName: "KampuSab", type: "website", images: PREVIEW,
       locale: locale === "km" ? "km_KH" : "en_US",
     },
-    twitter: { card: "summary", title, description },
+    twitter: { card: "summary_large_image", title, description, images: PREVIEW },
     robots: PRIVATE.includes(page) ? { index: false, follow: false } : undefined,
   };
 }
