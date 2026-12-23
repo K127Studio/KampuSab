@@ -198,13 +198,13 @@ export function Review({ project }: { project: ProjectView }) {
       </Card>
       <Spacer height="xs" />
 
-      <Tabs value={tab} onValueChange={setTab} variant="pills">
+      <Tabs className="mt-4" value={tab} onValueChange={setTab} variant="pills">
         <TabsList className="flex-wrap">
           <TabsTrigger value="result">{t.review.result}</TabsTrigger>
           <TabsTrigger value="lines">{t.review.optional}{doubtful > 0 && <Badge size="sm" variant="warning" className="ml-2">{doubtful}</Badge>}</TabsTrigger>
           <TabsTrigger value="details">{t.review.details}</TabsTrigger>
         </TabsList>
-        <TabsContent value="result" className="pt-5">
+        <TabsContent value="result" className="pt-2">
           <Card variant="outline" className={lastExport ? TINTS.mint : undefined}>
             <CardContent className="flex flex-col items-start gap-4">
               {lastExport ? (
@@ -221,8 +221,8 @@ export function Review({ project }: { project: ProjectView }) {
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="lines" keepMounted className="flex flex-col gap-5 pt-5">
-          <Paragraph isMuted>{t.review.optionalHint}</Paragraph>
+        <TabsContent value="lines" keepMounted className="flex flex-col gap-5">
+          <Paragraph align="right" isMuted>{t.review.optionalHint}</Paragraph>
           {isReady && <Progress label={t.review.reviewed} value={reviewed} max={lines.length} showValue />}
           <SearchSortFilter
             search={search}
@@ -267,7 +267,7 @@ export function Review({ project }: { project: ProjectView }) {
           />
           <Pagination page={current} onPageChange={setPage} pageCount={pageCount} hideOnSinglePage />
         </TabsContent>
-        <TabsContent value="details" className="pt-5">
+        <TabsContent value="details">
           <Card variant="outline">
             <CardContent>
               <DescriptionList

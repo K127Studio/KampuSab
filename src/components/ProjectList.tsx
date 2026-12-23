@@ -5,7 +5,7 @@ import {
   Badge, Box, Button, Card, CardContent, CardFooter, CardHeader, DeleteButton, Heading, Paragraph,
   Progress, Text, Time,
 } from "@dem-ui/core";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, LockKeyhole } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { errorText, languageName } from "@/i18n/messages";
 import { formatDate, shownStatus, type ProjectSummary } from "@/lib/project";
@@ -28,7 +28,6 @@ export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
       <Box className="mb-6">
         <Heading level={1}>{t.projects.title}</Heading>
         <Paragraph size="lg" isMuted className="mt-2 ps-1">{t.projects.subtitle}</Paragraph>
-        <Paragraph isMuted className="mt-2 ps-1">{t.projects.kept(SESSION_DAYS)}</Paragraph>
       </Box>
       {!projects.length && (
         <Card variant="outline">
@@ -82,6 +81,13 @@ export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
           </Card>
           );
         })}
+      </Box>
+      {/* On a surface of its own: the crosses of the page are right behind. */}
+      <Box className="mx-auto mt-10 flex w-fit max-w-md items-center gap-4 rounded-(--ui-radius-control) border-(length:--ui-border-width) border-black bg-surface py-3 pr-6 pl-4">
+        <Box as="span" className="grid size-10 shrink-0 place-items-center rounded-full border-(length:--ui-border-width) border-black bg-(--ks-fill-mint) text-on-primary">
+          <LockKeyhole aria-hidden className="size-5" />
+        </Box>
+        <Paragraph size="sm" className="text-pretty">{t.projects.kept(SESSION_DAYS)}</Paragraph>
       </Box>
     </>
   );

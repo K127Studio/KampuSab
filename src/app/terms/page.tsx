@@ -22,7 +22,7 @@ export default async function TermsPage() {
           ))}
         </CardContent>
       </Card>
-      <Paragraph size="sm" isMuted>{t.updated}</Paragraph>
+      <Paragraph align="right" size="sm" isMuted>{t.updated}</Paragraph>
     </Article>
   );
 }
