@@ -38,7 +38,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         footer: (
           <Box className="flex items-center gap-3">
             <Mascot pose="sky" className="h-16 w-auto" />
-            <Small isMuted>{t.shell.local}</Small>
+            <Box className="flex min-w-0 flex-col gap-1">
+              <Small isMuted>{t.shell.local}</Small>
+              <Small><Link href="/terms">{t.terms.title}</Link></Small>
+            </Box>
           </Box>
         ),
       }}
@@ -60,9 +63,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     >
       <Box className="mx-auto max-w-6xl">
         {children}
-        <Box as="footer" className="mt-12 text-center">
-          <Small isMuted><Link href="/terms">{t.terms.title}</Link></Small>
-        </Box>
       </Box>
     </AdminShell>
   );

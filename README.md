@@ -160,7 +160,7 @@ When previewing with FFmpeg, do not use the `subtitles=` filter: it breaks Khmer
 
 ## Terms of use
 
-Use KampuSab only with videos and subtitles that you own or have permission to translate. The full terms are in the app, at `/terms`, linked at the bottom of every page.
+Use KampuSab only with videos and subtitles that you own or have permission to translate. The full terms are in the app, at `/terms`, linked at the bottom of the side menu.
 
 ## Fonts
 
