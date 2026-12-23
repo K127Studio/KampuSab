@@ -17,6 +17,10 @@ export interface ProjectLine extends Line {
 
 export interface Project {
   id: string;
+  /** Hash of the session it belongs to. Missing in projects older than sessions. */
+  owner?: string;
+  /** It has cost its owner one of the daily videos translated with the site's key. */
+  tookTurn?: boolean;
   name: string;
   input: string;
   track: number;
@@ -44,7 +48,7 @@ export interface Project {
   exports: { file: string; at: string }[];
 }
 
-export type ProjectView = Omit<Project, "sourceAss"> & { sourceAss?: undefined };
+export type ProjectView = Omit<Project, "sourceAss" | "owner"> & { sourceAss?: undefined; owner?: undefined };
 
 export interface ProjectSummary
   extends Pick<Project, "id" | "name" | "status" | "createdAt" | "sourceLanguage" | "isTest"> {

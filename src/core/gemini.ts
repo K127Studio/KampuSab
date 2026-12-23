@@ -11,7 +11,7 @@ import {
  * same dialogue in December 2026: the first reads most naturally, the second is fast and clean.
  * The "-latest" models were overloaded, and Pro models are not in the free plan.
  */
-export const DEFAULT_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"];
+export const DEFAULT_MODELS = ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] as const;
 
 const INSTRUCTIONS = `You are a professional subtitle translator into Khmer (Cambodian).
 
@@ -96,7 +96,7 @@ const replySchema = (sentences: Line[][]) =>
 /** Errors the interface can explain; see `errors` in the messages. */
 function explain(error: unknown): Error {
   if (error instanceof ApiError) {
-    if (error.status === 429) return new Error("quota");
+    if (error.status === 429) return new Error("quota", { cause: error });
     if (error.status >= 500) return new Error("busy");
     if (error.status === 401 || error.status === 403 || /API[_ ]key/i.test(error.message)) {
       return new Error("badKey");
@@ -115,7 +115,7 @@ export class GeminiTranslator implements Translator {
   /** The model that gave the last answer. */
   model?: string;
 
-  constructor(apiKey: string, private readonly models = DEFAULT_MODELS) {
+  constructor(apiKey: string, private readonly models: readonly string[] = DEFAULT_MODELS) {
     this.client = new GoogleGenAI({
       apiKey,
       apiVersion: "v1beta",

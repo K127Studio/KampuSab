@@ -106,13 +106,14 @@ export function Review({ project }: { project: ProjectView }) {
         subtitle={<>{t.review.direction(languageName(t, project.sourceLanguage))} <Badge size="sm" variant={STATUS_VARIANT[project.status]}>{t.status[project.status]}</Badge></>}
       >
         {isTranslating && isOverlayHidden && (
-          <>
-            <StopButton id={project.id} />
+          // Stretched: a button with an icon is taller than one without.
+          <Box className="flex items-stretch gap-4 whitespace-nowrap">
             <Button variant="accent" onClick={() => setIsOverlayHidden(false)}>{t.overlay.show}</Button>
-          </>
+            <StopButton id={project.id} />
+          </Box>
         )}
         {project.status === "failed" && <Button icon={<Play />} onClick={resume}>{t.review.resume}</Button>}
-        <Button variant="success" icon={<Download />} disabled={!isReady} onClick={runExport}>{t.review.export}</Button>
+        {isReady && <Button variant="success" icon={<Download />} onClick={runExport}>{t.review.export}</Button>}
       </TabHeading>
 
       {project.isTest && (

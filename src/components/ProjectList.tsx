@@ -9,6 +9,7 @@ import { PencilLine } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { errorText, languageName } from "@/i18n/messages";
 import { STATUS_VARIANT, formatDate, type ProjectSummary } from "@/lib/project";
+import { SESSION_DAYS } from "@/lib/session";
 import { deleteProject } from "@/server/actions";
 import { AutoRefresh } from "./AutoRefresh";
 import { Mascot } from "./Mascot";
@@ -24,6 +25,7 @@ export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
       <AutoRefresh isActive={projects.some((p) => p.status === "translating")} />
       <TabHeading title={t.projects.title} subtitle={t.projects.subtitle}
         buttonLabel={t.nav.new} buttonHref="/" />
+      <Paragraph size="sm" isMuted>{t.projects.kept(SESSION_DAYS)}</Paragraph>
       {!projects.length && (
         <Card variant="outline">
           <CardContent className="flex flex-col items-center gap-4 py-10 text-center">

@@ -1,10 +1,15 @@
 "use server";
 
-import { access, readdir, stat } from "node:fs/promises";
+import { refresh } from "next/cache";
+import { access as canOpen, readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
+import { geminiFromEnv } from "@/core/gemini";
 import { chooseTrack, probe, type SubtitleTrack } from "@/core/media";
+import { translatorFor, usableModels } from "@/core/models";
+import { currentConnection, forgetConnection, saveConnection } from "./connection";
 import * as projects from "./projects";
+import { currentOwner } from "./session";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -28,7 +33,7 @@ export interface FolderView {
 async function listDrives(): Promise<string[]> {
   if (process.platform !== "win32") return ["/"];
   const letters = "CDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => `${l}:\\`);
-  const found = await Promise.all(letters.map((d) => access(d).then(() => true, () => false)));
+  const found = await Promise.all(letters.map((d) => canOpen(d).then(() => true, () => false)));
   return letters.filter((_, i) => found[i]);
 }
 
@@ -79,23 +84,63 @@ export async function inspectVideo(file: string): Promise<Result<VideoView>> {
   });
 }
 
+/** The visitor's own key when there is one, otherwise the site's. */
+async function access(): Promise<projects.Access> {
+  const connection = await currentConnection();
+  if (connection) return { translator: translatorFor(connection), isShared: false };
+  const translator = geminiFromEnv();
+  if (!translator) throw new Error("noKey");
+  return { translator, isShared: true };
+}
+
+export async function connectKey(text: string): Promise<Result<void>> {
+  return attempt(async () => {
+    const key = String(text).trim();
+    await saveConnection({ key, models: await usableModels(key) });
+    refresh();
+  });
+}
+export async function chooseModel(model?: string): Promise<Result<void>> {
+  return attempt(async () => {
+    const connection = await currentConnection();
+    if (!connection) throw new Error("noKey");
+    const preferred = connection.models.find((m) => m === model);
+    await saveConnection({ ...connection, preferred });
+  });
+}
+export async function disconnectKey(): Promise<Result<void>> {
+  return attempt(async () => {
+    await forgetConnection();
+    refresh();
+  });
+}
+
+/** Runs `task` only on a project of the visitor's own. */
+function onOwn<T>(id: string, task: () => Promise<T>): Promise<Result<T>> {
+  return attempt(async () => {
+    if (!(await projects.getOwnProject(id, await currentOwner()))) throw new Error("noProject");
+    return task();
+  });
+}
+
 export async function createProject(
   input: string, track: number, glossary: Record<string, string>, autoExport: boolean,
 ) {
-  return attempt(() => projects.createProject(input, track, glossary, autoExport));
+  return attempt(async () =>
+    projects.createProject(await currentOwner(), await access(), input, track, glossary, autoExport));
 }
 export async function resumeProject(id: string) {
-  return attempt(() => projects.startTranslation(id));
+  return onOwn(id, async () => projects.resumeTranslation(id, await currentOwner(), await access()));
 }
 export async function stopProject(id: string) {
-  return attempt(() => projects.stopTranslation(id));
+  return onOwn(id, () => projects.stopTranslation(id));
 }
 export async function saveLine(id: string, line: number, text: string) {
-  return attempt(() => projects.saveLine(id, line, text));
+  return onOwn(id, () => projects.saveLine(id, line, text));
 }
 export async function exportProject(id: string) {
-  return attempt(() => projects.exportProject(id));
+  return onOwn(id, () => projects.exportProject(id));
 }
 export async function deleteProject(id: string) {
-  return attempt(() => projects.deleteProject(id));
+  return onOwn(id, () => projects.deleteProject(id));
 }

@@ -14,7 +14,8 @@ import { createProject, inspectVideo, type VideoView } from "@/server/actions";
 import { FileBrowser } from "./FileBrowser";
 import { Mascot } from "./Mascot";
 
-export function NewProject() {
+/** `left`: videos this visitor may still translate today; undefined when there is no limit. */
+export function NewProject({ left }: { left?: number }) {
   const { t } = useI18n();
   const router = useRouter();
   const [file, setFile] = useState("");
@@ -44,6 +45,7 @@ export function NewProject() {
     if (result.ok) return router.push(`/projects/${result.data}`);
     setBusy(undefined);
     setError(result.error);
+    router.refresh();
   }
 
   return (
@@ -60,6 +62,7 @@ export function NewProject() {
             <Button type="submit" icon={<ScanSearch />} disabled={!file.trim()}>{t.create.analyse}</Button>
           </Box>
         </Form>
+        {left !== undefined && <Paragraph size="sm" isMuted className="mt-4">{t.create.left(left)}</Paragraph>}
         {video && (
           <>
             <Spacer height="sm" type="divider" />
@@ -89,7 +92,7 @@ export function NewProject() {
             <Spacer height="sm" />
             <ToggleRow title={t.create.review} description={t.create.reviewHint} checked={wantsReview} onChange={setWantsReview} />
             <Spacer height="sm" />
-            <Button size="lg" variant="success" icon={<Languages />} onClick={start}>{t.create.start}</Button>
+            <Button size="lg" variant="success" icon={<Languages />} disabled={left === 0} onClick={start}>{t.create.start}</Button>
           </>
         )}
       </FormCard>

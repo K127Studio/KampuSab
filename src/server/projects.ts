@@ -1,16 +1,17 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { access, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { subtitleFont } from "@/core/font";
-import { geminiFromEnv } from "@/core/gemini";
 import { linesToShow, recheckLines } from "@/core/doubts";
 import { stoppable } from "@/core/stoppable";
 import {
   composeAss, findTrack, outputPath, prepareAss, readTrack, toLines, writeKhmerMkv,
 } from "@/core/pipeline";
 import { FakeTranslator, findProblem, translateLines, type Translator } from "@/core/translator";
+import { takeTurn } from "./usage";
 import type { Project, ProjectSummary } from "@/lib/project";
+import { SESSION_DAYS } from "@/lib/session";
 
 const ROOT = path.join(/* turbopackIgnore: true */ process.cwd(), "data", "projects");
 
@@ -63,8 +64,7 @@ const update = (id: string, change: (project: Project) => void) =>
     return project;
   });
 
-export const isGeminiReady = () => geminiFromEnv() !== undefined;
-
+/** Any project, whoever owns it. Pages and actions must use `getOwnProject`. */
 export async function getProject(id: string): Promise<Project | undefined> {
   try {
     return await queued(id, () => read(id));
@@ -73,10 +73,40 @@ export async function getProject(id: string): Promise<Project | undefined> {
   }
 }
 
-export async function listProjects(): Promise<ProjectSummary[]> {
+/**
+ * The project, only if it belongs to `owner`; somebody else's looks as if it did not exist. Opening
+ * it keeps it from expiring. A project older than sessions goes to the first visitor who meets it.
+ */
+export async function getOwnProject(id: string, owner: string): Promise<Project | undefined> {
+  let project = await getProject(id);
+  if (project && !project.owner) {
+    project = await update(id, (p) => { p.owner ??= owner; }).catch(() => undefined);
+  }
+  if (project?.owner !== owner) return undefined;
+  const now = new Date();
+  await utimes(fileOf(id), now, now).catch(() => undefined);
+  return project;
+}
+
+async function projectIds(): Promise<string[]> {
   const names = await readdir(ROOT).catch(() => [] as string[]);
-  const ids = names.filter((n) => /^[a-f0-9]{12}\.json$/.test(n)).map((n) => n.slice(0, -5));
-  const projects = await Promise.all(ids.map(getProject));
+  return names.filter((n) => /^[a-f0-9]{12}\.json$/.test(n)).map((n) => n.slice(0, -5));
+}
+
+/** Deletes the projects nobody opened for as long as a session lasts. Videos are not touched. */
+export async function deleteExpired(now = Date.now()) {
+  const oldest = now - SESSION_DAYS * 24 * 60 * 60 * 1000;
+  for (const id of await projectIds()) {
+    if (running.has(id)) continue;
+    await queued(id, async () => {
+      const { mtimeMs } = await stat(fileOf(id));
+      if (mtimeMs < oldest) await rm(fileOf(id), { force: true });
+    }).catch(() => undefined);
+  }
+}
+
+export async function listProjects(owner: string): Promise<ProjectSummary[]> {
+  const projects = await Promise.all((await projectIds()).map((id) => getOwnProject(id, owner)));
   return projects
     .filter((p) => p !== undefined)
     .map(({ id, name, status, createdAt, sourceLanguage, isTest, lines }) => ({
@@ -88,24 +118,33 @@ export async function listProjects(): Promise<ProjectSummary[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** What translates for a visitor: their own key, without limits, or the site's, a few videos a day. */
+export interface Access {
+  translator: Translator;
+  isShared: boolean;
+}
+
 export async function createProject(
+  owner: string, { translator, isShared }: Access,
   input: string, trackIndex: number, glossary: Record<string, string>, autoExport: boolean,
 ): Promise<string> {
+  await deleteExpired();
   const track = await findTrack(input, trackIndex);
   const sourceAss = await readTrack(input, track);
   const ass = prepareAss(sourceAss, track.language);
   await subtitleFont(); // A wrong font link shows now, not when the translation is over.
+  if (isShared) await takeTurn(owner); // Last, so that a video that cannot be used does not cost a turn.
   const id = randomBytes(6).toString("hex");
   await queued(id, () =>
     write({
-      id, input, glossary, autoExport, sourceAss,
+      id, owner, tookTurn: isShared, input, glossary, autoExport, sourceAss,
       name: path.basename(input),
       track: track.index,
       trackLanguage: track.language,
       sourceLanguage: ass.sourceLanguage,
       skipped: ass.skipped,
       skipsRomaji: true,
-      isTest: !isGeminiReady(),
+      isTest: false,
       status: "failed",
       createdAt: new Date().toISOString(),
       exports: [],
@@ -117,12 +156,12 @@ export async function createProject(
       })),
     }),
   );
-  await startTranslation(id);
+  await startTranslation(id, translator);
   return id;
 }
 
-/** Translates the lines still missing, in the background. */
-export async function startTranslation(id: string) {
+/** Translates the lines still missing, in the background. The translator holds the visitor's key. */
+export async function startTranslation(id: string, translator: Translator) {
   if (running.has(id)) return;
   running.add(id);
   try {
@@ -135,12 +174,25 @@ export async function startTranslation(id: string) {
       };
     });
     const controller = new AbortController();
-    const ended = translate(project, controller.signal).finally(() => jobs.delete(id));
+    const ended = translate(project, translator, controller.signal).finally(() => jobs.delete(id));
     jobs.set(id, { controller, ended });
   } catch (error) {
     running.delete(id);
     throw error;
   }
+}
+
+/**
+ * A project begun with the visitor's own key costs a turn when it goes on with the site's: otherwise
+ * disconnecting the key would be a way around the limit.
+ */
+export async function resumeTranslation(id: string, owner: string, { translator, isShared }: Access) {
+  if (running.has(id)) return;
+  if (isShared && !(await queued(id, () => read(id))).tookTurn) {
+    await takeTurn(owner);
+    await update(id, (p) => { p.tookTurn = true; });
+  }
+  await startTranslation(id, translator);
 }
 
 /** Finished lines are kept, so that the translation can be resumed. */
@@ -151,13 +203,12 @@ export async function stopTranslation(id: string) {
   await job.ended;
 }
 
-async function translate(project: Project, signal: AbortSignal) {
+async function translate(project: Project, given: Translator, signal: AbortSignal) {
   const { id } = project;
   let error: string | undefined;
   try {
     // A test project stays one: placeholder and real lines must never mix.
-    const translator = project.isTest ? new FakeTranslator() : geminiFromEnv();
-    if (!translator) throw new Error("noKey");
+    const translator = project.isTest ? new FakeTranslator() : given;
     const asked = stoppable(translator, signal);
     await translateLines(
       project.lines.filter((l) => l.translated === undefined),
@@ -172,7 +223,9 @@ async function translate(project: Project, signal: AbortSignal) {
             for (const [line, { text, confidence }] of batch) {
               Object.assign(p.lines[line], { translated: text, confidence });
             }
-            if ("model" in translator && translator.model) p.models = [...new Set([...(p.models ?? []), translator.model])];
+            if ("model" in translator && typeof translator.model === "string") {
+              p.models = [...new Set([...(p.models ?? []), translator.model])];
+            }
           });
         },
       },

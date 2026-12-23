@@ -64,7 +64,7 @@ export default async function GuidePage() {
                     <Box as="span" className="grid size-14 shrink-0 place-items-center rounded-full border-(length:--ui-border-width) border-black bg-accent text-on-accent">
                       <Icon aria-hidden />
                     </Box>
-                    {i < t.inside.length - 1 && <ArrowDown aria-hidden strokeWidth={3} className="my-2 shrink-0" />}
+                    {i < t.inside.length - 1 && <ArrowDown aria-hidden strokeWidth={3} className="my-4 shrink-0" />}
                   </Box>
                   <Box className="pt-1 pb-5">
                     <Heading level={3} size="md">{step.title}{i >= 1 && i <= 3 && <Badge size="sm" className="ml-3">Gemini</Badge>}</Heading>
@@ -96,7 +96,7 @@ export default async function GuidePage() {
       <Details summary={t.fontTitle}><Paragraph>{t.font}</Paragraph></Details>
       <Details summary={t.marksTitle}><Paragraph>{t.marks}</Paragraph></Details>
       <Details summary={t.skippedTitle}><Paragraph>{t.skipped}</Paragraph></Details>
-      <Quote author="KampuCha" authorInfo={t.mascot}>{t.quote}</Quote>
+      <Quote author="KampuSab" authorInfo={t.mascot}>{t.quote}</Quote>
     </Article>
   );
 }

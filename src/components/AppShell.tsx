@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AdminShell, Badge, Box, LocaleSwitch, Small, Strong, Switch, useThemeMode } from "@dem-ui/core";
+import { AdminShell, Box, LocaleSwitch, Small, Strong, Switch, useThemeMode } from "@dem-ui/core";
 import { BookOpen, Clapperboard, FolderHeart } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES } from "@/i18n/messages";
@@ -12,7 +12,7 @@ function rememberLocale(code: string) {
   document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
 }
 
-export function AppShell({ isTestMode, children }: { isTestMode: boolean; children: ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -46,7 +46,6 @@ export function AppShell({ isTestMode, children }: { isTestMode: boolean; childr
         title: pages.find((p) => isActive(p.href))?.name,
         children: (
           <>
-            {isTestMode && <Badge variant="warning" className="hidden sm:inline-flex">{t.shell.testMode}</Badge>}
             <LocaleSwitch
               locales={LOCALES.map((code) => ({ code, label: LOCALE_NAMES[code] }))}
               value={locale}

@@ -1,10 +1,17 @@
 import { AccordionGroup, FormNote, GridHero, GridHeroPanel, Heading, Mark, Paragraph, Spacer } from "@dem-ui/core";
+import { geminiFromEnv } from "@/core/gemini";
 import { getI18n } from "@/i18n/server";
-import { isGeminiReady } from "@/server/projects";
+import { connectionView } from "@/server/connection";
+import { currentOwner } from "@/server/session";
+import { videosLeft } from "@/server/usage";
+import { ConnectedKey, ConnectKey } from "@/components/GeminiKey";
 import { NewProject } from "@/components/NewProject";
 
 export default async function HomePage() {
   const { t } = await getI18n();
+  const connection = await connectionView();
+  const hasSharedKey = geminiFromEnv() !== undefined;
+  const left = connection ? undefined : await videosLeft(await currentOwner());
   return (
     <>
       <GridHero
@@ -20,11 +27,12 @@ export default async function HomePage() {
         </GridHeroPanel>
       </GridHero>
       <Spacer height="sm" />
-      <FormNote tone={isGeminiReady() ? "info" : "warning"}>
-        {isGeminiReady() ? t.home.privacyNote : t.home.testNote}
-      </FormNote>
+      <FormNote tone="info">{t.home.privacyNote}</FormNote>
       <Spacer height="sm" />
-      <NewProject />
+      {connection && <ConnectedKey connection={connection} />}
+      {(connection || hasSharedKey) && <NewProject left={left} />}
+      {!connection && hasSharedKey && <Spacer height="sm" />}
+      {!connection && <ConnectKey />}
       <Spacer height="sm" />
       <AccordionGroup
         items={[
