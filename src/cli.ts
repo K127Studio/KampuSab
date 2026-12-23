@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { subtitleFont } from "./core/font";
 import { geminiFromEnv } from "./core/gemini";
-import { defaultFont, outputPath, translateMkv } from "./core/pipeline";
+import { outputPath, translateMkv } from "./core/pipeline";
 import { FakeTranslator } from "./core/translator";
 
 const USAGE = `npm run translate -- <video.mkv> [--track n] [--out file.mkv] [--fake]
@@ -11,7 +12,7 @@ const USAGE = `npm run translate -- <video.mkv> [--track n] [--out file.mkv] [--
   --out     output file (default: <video> [KampuSab Kh subbed].mkv)
   --fake    placeholder Khmer instead of Gemini, for testing
 
-Settings in .env.local: GEMINI_API_KEY, GEMINI_MODEL, KAMPUSAB_FONT, KAMPUSAB_FONT_FAMILY.`;
+Settings in .env: GEMINI_API_KEY, GEMINI_MODEL, KAMPUSAB_FONT_URL.`;
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -23,9 +24,10 @@ async function main() {
     },
   });
   if (!positionals[0]) throw new Error(USAGE);
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  // As in Next.js, the first file to set a value wins.
+  for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
   const translator = values.fake ? new FakeTranslator() : geminiFromEnv();
-  if (!translator) throw new Error("GEMINI_API_KEY is missing from .env.local");
+  if (!translator) throw new Error("GEMINI_API_KEY is missing from .env");
 
   // npm runs scripts from the project folder; relative paths belong to the caller's.
   const from = (file: string) => path.resolve(process.env.INIT_CWD ?? ".", file);
@@ -37,7 +39,7 @@ async function main() {
     translator,
     title: values.fake ? "Khmer (TEST, not a translation)" : "Khmer",
     track: values.track === undefined ? undefined : Number(values.track),
-    font: defaultFont(),
+    font: await subtitleFont(),
     onProgress: (done, total) => console.log(`${done}/${total}`),
   });
   console.log({ output, ...result });

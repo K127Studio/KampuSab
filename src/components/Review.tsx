@@ -19,6 +19,7 @@ import { exportProject, resumeProject, saveLine } from "@/server/actions";
 import { AutoRefresh } from "./AutoRefresh";
 import { LineEditor } from "./LineEditor";
 import { Mascot } from "./Mascot";
+import { StopButton } from "./StopButton";
 import { TranslationOverlay } from "./TranslationOverlay";
 
 const PER_PAGE = 20;
@@ -37,7 +38,7 @@ export function Review({ project }: { project: ProjectView }) {
   const router = useRouter();
   const [edits, setEdits] = useState<Record<number, string>>({});
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<FilterValues>({});
+  const [filters, setFilters] = useState<FilterValues>({ doubtful: project.lines.some((l) => l.isDoubtful && !l.isReviewed) });
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<number>();
   const [isExporting, setIsExporting] = useState(false);
@@ -51,6 +52,7 @@ export function Review({ project }: { project: ProjectView }) {
     setWasTranslating(isTranslating);
     setIsOverlayHidden(false);
     setJustFinished(project.status === "ready");
+    setFilters({ doubtful: project.lines.some((l) => l.isDoubtful) });
   }
   const [error, setError] = useState<string>();
 
@@ -59,16 +61,20 @@ export function Review({ project }: { project: ProjectView }) {
       line.id in edits ? { ...line, translated: edits[line.id], isReviewed: true } : line),
     [project.lines, edits],
   );
+  const doubtful = lines.filter((l) => l.isDoubtful && !l.isReviewed).length;
   const reviewed = lines.filter((l) => l.isReviewed).length;
   const done = lines.filter((l) => l.translated !== undefined).length;
   const needle = search.trim().toLowerCase();
   const visible = lines.filter((l) =>
     (!needle || `${plain(l.text)}\n${plain(l.translated ?? "")}\n${l.speaker ?? ""}`.toLowerCase().includes(needle)) &&
+    (!filters.doubtful || l.isDoubtful) &&
     (!filters.todo || !l.isReviewed) &&
     (!filters.fast || readingSpeed(l) > FAST));
   const pageCount = Math.max(1, Math.ceil(visible.length / PER_PAGE));
   const current = Math.min(page, pageCount);
   const openLine = openId === undefined ? undefined : lines[openId];
+  /** Older projects have no ratings, so nothing can be said about their doubts. */
+  const isRated = lines.some((l) => l.confidence !== undefined);
   const isReady = project.status === "ready";
   const lastExport = exported ?? project.exports.at(-1)?.file;
   const review = () => { setTab("lines"); setExported(undefined); setJustFinished(false); };
@@ -100,7 +106,10 @@ export function Review({ project }: { project: ProjectView }) {
         subtitle={<>{t.review.direction(languageName(t, project.sourceLanguage))} <Badge size="sm" variant={STATUS_VARIANT[project.status]}>{t.status[project.status]}</Badge></>}
       >
         {isTranslating && isOverlayHidden && (
-          <Button variant="accent" onClick={() => setIsOverlayHidden(false)}>{t.overlay.show}</Button>
+          <>
+            <StopButton id={project.id} />
+            <Button variant="accent" onClick={() => setIsOverlayHidden(false)}>{t.overlay.show}</Button>
+          </>
         )}
         {project.status === "failed" && <Button icon={<Play />} onClick={resume}>{t.review.resume}</Button>}
         <Button variant="success" icon={<Download />} disabled={!isReady} onClick={runExport}>{t.review.export}</Button>
@@ -113,12 +122,12 @@ export function Review({ project }: { project: ProjectView }) {
       <Card>
         <CardContent className="flex items-center gap-6">
           <Mascot
-            pose={isReady ? "happy" : project.status === "failed" ? "oops" : "work"}
+            pose={isReady ? "happy" : project.error === "stopped" ? "sleep" : project.status === "failed" ? "oops" : "work"}
             className={`h-24 w-auto shrink-0 ${project.status === "translating" ? "animate-ks-bob" : ""}`}
           />
           <Box className="flex-1">
             <Progress label={t.review.translated} value={done} max={lines.length} showValue />
-            {project.error && <Paragraph variant="error" className="mt-2">{errorText(t, project.error)}</Paragraph>}
+            {project.error && <Paragraph variant={project.error === "stopped" ? "default" : "error"} className="mt-2">{errorText(t, project.error)}</Paragraph>}
           </Box>
         </CardContent>
       </Card>
@@ -127,7 +136,7 @@ export function Review({ project }: { project: ProjectView }) {
       <Tabs value={tab} onValueChange={setTab} variant="pills">
         <TabsList>
           <TabsTrigger value="result">{t.review.result}</TabsTrigger>
-          <TabsTrigger value="lines">{t.review.optional}</TabsTrigger>
+          <TabsTrigger value="lines">{t.review.optional}{doubtful > 0 && <Badge size="sm" variant="warning" className="ml-2">{doubtful}</Badge>}</TabsTrigger>
           <TabsTrigger value="details">{t.review.details}</TabsTrigger>
         </TabsList>
         <TabsContent value="result" className="pt-5">
@@ -137,6 +146,7 @@ export function Review({ project }: { project: ProjectView }) {
                 <>
                   <Paragraph>{t.review.doneText}</Paragraph>
                   <Code className="break-all">{lastExport}</Code>
+                  {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
                   {reviewed > 0 && <Paragraph size="sm" isMuted>{t.review.exportAgain}</Paragraph>}
                 </>
               ) : (
@@ -153,6 +163,7 @@ export function Review({ project }: { project: ProjectView }) {
             onSearchChange={(value) => { setSearch(value); setPage(1); }}
             searchPlaceholder={t.review.search}
             filters={[
+              { type: "toggle", key: "doubtful", label: t.review.doubtfulOnly, description: t.review.doubtfulHint },
               { type: "toggle", key: "todo", label: t.review.todoOnly },
               { type: "toggle", key: "fast", label: t.review.fastOnly, description: t.review.fastHint(FAST) },
             ]}
@@ -174,7 +185,9 @@ export function Review({ project }: { project: ProjectView }) {
                 return speed > FAST ? <Badge size="sm" variant="danger">{speed}</Badge> : speed;
               } },
               { key: "state", header: t.review.state, render: (l) => (
-                <Badge size="sm" variant={l.isReviewed ? "success" : "neutral"}>{l.isReviewed ? t.review.isReviewed : t.review.isTodo}</Badge>
+                <Badge size="sm" variant={l.isReviewed ? "success" : l.isDoubtful ? "warning" : "neutral"}>
+                  {l.isReviewed ? t.review.isReviewed : l.isDoubtful ? t.review.isDoubtful : t.review.isTodo}
+                </Badge>
               ) },
             ]}
           />
@@ -221,6 +234,7 @@ export function Review({ project }: { project: ProjectView }) {
           <Box className="ks-jump mt-10"><Mascot pose="happy" className="h-48 w-auto" /></Box>
           <Paragraph>{lastExport ? t.review.doneText : t.review.notExported}</Paragraph>
           {lastExport && <Code className="break-all">{lastExport}</Code>}
+          {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
         </ModalBody>
         <ModalFooter>
           <Button variant="outline" icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>

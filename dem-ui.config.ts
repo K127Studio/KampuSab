@@ -24,6 +24,8 @@ export default defineConfig({
     badge: { slots: { root: "whitespace-nowrap" } },
     input: { slots: { field: "focus:shadow-[6px_6px_0_var(--color-black)]", error: "text-(--ks-error)" } },
     switch: { slots: { track: "rounded-full", thumb: "rounded-full" } },
+    // Without the extra room on top, buttons touch the line above them.
+    card: { variants: { footerBorder: { true: { footer: "border-black not-first:pt-5 pb-6" } } } },
     modal: { slots: { close: CONTROL } },
     dataTable: { slots: { root: CARD } },
     form: { slots: { card: CARD, toggleRow: CARD, note: CARD, sectionIconBox: CONTROL } },

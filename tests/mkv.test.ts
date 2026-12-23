@@ -4,14 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseAss } from "../src/core/ass";
+import { bundledFont } from "../src/core/font";
 import { probe } from "../src/core/media";
 import { translateMkv } from "../src/core/pipeline";
 import { FakeTranslator } from "../src/core/translator";
-
-const FONT = {
-  file: process.env.KAMPUSAB_FONT ?? "C:/Windows/Fonts/KhmerOSsiemreap.ttf",
-  family: process.env.KAMPUSAB_FONT_FAMILY ?? "Khmer OS Siemreap",
-};
 
 const ASS = `[Script Info]
 ScriptType: v4.00+
@@ -40,7 +36,7 @@ const ffmpeg = (...args: string[]) =>
 const hash = (file: string, stream: string) =>
   ffmpeg("-i", file, "-map", stream, "-c", "copy", "-f", "streamhash", "-");
 const translate = (input: string, output: string) =>
-  translateMkv({ input, output, translator: new FakeTranslator(), font: FONT });
+  translateMkv({ input, output, translator: new FakeTranslator(), font: bundledFont() });
 
 beforeAll(() => {
   dir = mkdtempSync(path.join(tmpdir(), "kampusab-test-"));
@@ -63,6 +59,9 @@ describe("mkv pipeline", () => {
     const info = await probe(at("ass.khm.mkv"));
     expect(info.subtitles.map((s) => s.language)).toEqual(["eng", "khm"]);
     expect(info.attachments).toBe(1);
+    const attached = execFileSync("ffprobe", ["-v", "error", "-select_streams", "t",
+      "-show_entries", "stream_tags=filename", "-of", "csv=p=0", at("ass.khm.mkv")], { encoding: "utf8" });
+    expect(attached.trim()).toBe("NotoSansKhmer-Regular.ttf");
     for (const stream of ["0:v", "0:a", "0:s:0"])
       expect(hash(at("ass.khm.mkv"), stream)).toBe(hash(at("ass.mkv"), stream));
 

@@ -87,6 +87,9 @@ export async function createProject(
 export async function resumeProject(id: string) {
   return attempt(() => projects.startTranslation(id));
 }
+export async function stopProject(id: string) {
+  return attempt(() => projects.stopTranslation(id));
+}
 export async function saveLine(id: string, line: number, text: string) {
   return attempt(() => projects.saveLine(id, line, text));
 }

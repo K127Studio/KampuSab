@@ -9,6 +9,10 @@ export interface ProjectLine extends Line {
   end: string;
   translated?: string;
   isReviewed: boolean;
+  /** The translator's own rating, 1 to 5; 0 when it could not translate the line. */
+  confidence?: number;
+  /** Still uncertain after the second reading: worth a look by a person. */
+  isDoubtful?: boolean;
 }
 
 export interface Project {
@@ -32,7 +36,7 @@ export interface Project {
   /** Review was not asked for: the MKV is written as soon as the translation ends. */
   autoExport?: boolean;
   /** The current or last translation run, and how many lines were already done when it began. */
-  run?: { startedAt: string; done: number };
+  run?: { startedAt: string; done: number; isRechecking?: boolean };
   status: ProjectStatus;
   error?: string;
   createdAt: string;

@@ -15,7 +15,6 @@
     "@dem-ui/core": "^0.3.0",
     "@dem-ui/next": "^0.1.0",
     "@dem-ui/theme-neobrutalism": "^0.1.0",
-    "@fontsource/kantumruy-pro": "^5.3.1",
     "@fontsource/rubik": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
     "@google/genai": "^3.12.0",

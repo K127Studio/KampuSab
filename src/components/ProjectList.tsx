@@ -12,6 +12,7 @@ import { STATUS_VARIANT, formatDate, type ProjectSummary } from "@/lib/project";
 import { deleteProject } from "@/server/actions";
 import { AutoRefresh } from "./AutoRefresh";
 import { Mascot } from "./Mascot";
+import { StopButton } from "./StopButton";
 
 const POSE = { translating: "work", ready: "happy", failed: "oops" } as const;
 
@@ -32,11 +33,11 @@ export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
           </CardContent>
         </Card>
       )}
-      <Box className="grid gap-6 lg:grid-cols-2">
+      <Box className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {projects.map((p) => (
           <Card key={p.id} className="flex flex-col">
             <CardHeader
-              title={<Text className="wrap-anywhere">{p.name}</Text>}
+              title={<Text className="wrap-break-word">{p.name}</Text>}
               subtitle={<Time dateTime={p.createdAt}>{formatDate(p.createdAt)}</Time>}
               actions={<Badge variant={STATUS_VARIANT[p.status]}>{t.status[p.status]}</Badge>}
             />
@@ -51,16 +52,20 @@ export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
                   : <Progress label={t.review.translated} value={p.done} max={p.total} showValue />}
               </Box>
             </CardContent>
-            <CardFooter hasBorder className="flex justify-between gap-3">
-              <DeleteButton
-                question={t.projects.deleteQuestion}
-                detail={t.projects.deleteDetail}
-                onDelete={async () => {
-                  const result = await deleteProject(p.id);
-                  if (!result.ok) throw new Error(errorText(t, result.error));
-                }}
-                onDeleted={() => router.refresh()}
-              />
+            <CardFooter hasBorder className="flex items-center justify-between pt-8 gap-3">
+              {p.status === "translating" ? <StopButton id={p.id} /> : (
+                <Box className="-ml-3">
+                  <DeleteButton
+                    question={t.projects.deleteQuestion}
+                    detail={t.projects.deleteDetail}
+                    onDelete={async () => {
+                      const result = await deleteProject(p.id);
+                      if (!result.ok) throw new Error(errorText(t, result.error));
+                    }}
+                    onDeleted={() => router.refresh()}
+                  />
+                </Box>
+              )}
               <Button href={`/projects/${p.id}`} icon={<PencilLine />}>{t.projects.open}</Button>
             </CardFooter>
           </Card>

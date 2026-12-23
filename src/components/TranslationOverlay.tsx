@@ -7,6 +7,7 @@ import {
 import { useI18n } from "@/i18n/client";
 import type { ProjectView } from "@/lib/project";
 import { Mascot, type MascotPose } from "./Mascot";
+import { StopButton } from "./StopButton";
 
 /** One scene per phrase in `overlay.phrases`, in the same order; extra phrases start over. */
 const SCENES: { pose: MascotPose; move: string }[] = [
@@ -44,6 +45,7 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
   const total = project.lines.length;
   const isSaving = done === total;
   const run = project.run;
+  const isRechecking = run?.isRechecking ?? false;
   const elapsed = run ? Math.max(0, (now - Date.parse(run.startedAt)) / 1000) : 0;
   const finished = done - (run?.done ?? 0);
   const minutesLeft = finished > 0 ? Math.ceil(((elapsed / finished) * (total - done)) / 60) : undefined;
@@ -78,7 +80,7 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
         </Box>
         <Box className="flex min-h-20 items-center">
           <Heading level={2} size="xl" key={step} className="ks-phrase text-balance">
-            {isSaving ? t.overlay.saving : t.overlay.phrases[step % t.overlay.phrases.length]}
+            {isRechecking ? t.overlay.rechecking : isSaving ? t.overlay.saving : t.overlay.phrases[step % t.overlay.phrases.length]}
           </Heading>
         </Box>
         <Progress className="w-full" label={t.overlay.lines(done, total)} value={done} max={total} showValue />
@@ -90,7 +92,10 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
       <ModalFooter>
         <Box className="flex w-full flex-col items-center gap-3 text-center">
           <Small isMuted>{t.overlay.background}</Small>
-          <Button variant="outline" onClick={onHide}>{t.overlay.hide}</Button>
+          <Box className="flex flex-wrap justify-center gap-3">
+            <StopButton id={project.id} />
+            <Button variant="outline" onClick={onHide}>{t.overlay.hide}</Button>
+          </Box>
         </Box>
       </ModalFooter>
     </Modal>

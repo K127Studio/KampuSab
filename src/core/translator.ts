@@ -1,5 +1,6 @@
+import type { Doubt } from "./doubts";
 import { toSentences } from "./sentences";
-import { placeholdersOf } from "./tags";
+import { PLACEHOLDER, placeholdersOf } from "./tags";
 
 export interface Line {
   id: number;
@@ -26,10 +27,28 @@ export interface TranslationRequest {
   context: (Line & { khmer?: string })[];
   glossary: Record<string, string>;
   cast: CastMember[];
+  /** What was wrong with the previous try, by line id: without it models repeat the mistake. */
+  rejected?: Map<number, { text: string; problem: string }>;
 }
 
+export interface Translated {
+  text: string;
+  /** The translator's own rating, 1 (a guess) to 5 (certain); 0 when it could not translate the line. */
+  confidence?: number;
+}
+
+export type Reply = ({ id: number } & Translated)[];
+
+/** The translator will not answer about these lines; asking for fewer at a time may help. */
+export class Refusal extends Error {}
+
 export interface Translator {
-  translate(request: TranslationRequest): Promise<{ id: number; text: string }[]>;
+  translate(request: TranslationRequest): Promise<Reply>;
+  /** Reads uncertain translations again, and corrects and rates them. */
+  recheck?(
+    doubts: Doubt[],
+    about: Pick<TranslationRequest, "sourceLanguage" | "glossary" | "cast">,
+  ): Promise<Reply>;
   /** Reads everything first, to settle names and who is who. */
   study?(lines: Line[], sourceLanguage: string): Promise<CastMember[]>;
 }
@@ -45,33 +64,65 @@ export interface TranslateOptions {
   attempts?: number;
   onProgress?: (done: number, total: number) => void;
   /** Receives each finished batch, so that long jobs can be saved as they go. */
-  onBatch?: (batch: Map<number, string>) => Promise<void> | void;
+  onBatch?: (batch: Map<number, Translated>) => Promise<void> | void;
 }
+
+/** Words with letters that are neither Khmer nor Latin. */
+const FOREIGN = /(?:(?=[\p{L}\p{M}])[^\p{Script=Khmer}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}])+/gu;
+
+export const foreignWords = (source: string, translated: string): string[] =>
+  (translated.match(FOREIGN) ?? []).filter((word) => !source.includes(word));
 
 /** Why a translated line is unusable, or undefined when it is fine. */
 export function findProblem(source: string, translated: string | undefined): string | undefined {
   if (translated === undefined) return "missing";
   if (!translated.trim()) return "empty";
-  if (/[{}\r\n]/.test(translated)) return "badCharacters";
+  if (/[{}\r\n]/.test(translated) || (translated.includes("|") && !source.includes("|"))) return "badCharacters";
   if (placeholdersOf(source).join() !== placeholdersOf(translated).join())
     return "marksChanged";
   // Models sometimes slip a word or a letter of another script into Khmer.
-  const foreign = translated.match(/(?=\p{L})[^\p{Script=Khmer}\p{Script=Latin}\p{Script=Common}]/gu) ?? [];
-  if (foreign.some((letter) => !source.includes(letter))) return "wrongScript";
-  // A subscript sign without its consonant, or a vowel sign on a Latin letter.
-  if (/\u17D2(?![\u1780-\u17B3])|\p{Script=Latin}[\u17B6-\u17D3]/u.test(translated)) return "wrongScript";
+  if (foreignWords(source, translated).length) return "wrongScript";
+  // A subscript sign without its consonant, a vowel sign on a Latin letter, or small Latin letters
+  // inside a Khmer word.
+  const broken = /\u17D2(?![\u1780-\u17B3])|\p{Script=Latin}[\u17B6-\u17D3]|\p{Script=Khmer}\p{Ll}{1,3}\p{Script=Khmer}/u;
+  if (broken.test(translated)) return "wrongScript";
   return undefined;
+}
+
+/** Asks again in halves when refused, so that one difficult line cannot spoil the others. */
+async function askInHalves(translator: Translator, request: TranslationRequest): Promise<Reply> {
+  try {
+    return await translator.translate(request);
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    const sentences = toSentences(request.lines);
+    if (sentences.length === 1) return [];
+    const half = Math.ceil(sentences.length / 2);
+    const first = await askInHalves(translator, { ...request, lines: sentences.slice(0, half).flat() });
+    const second = await askInHalves(translator, { ...request, lines: sentences.slice(half).flat() });
+    return [...first, ...second];
+  }
+}
+
+/** The best that can be shown for a line that never came back right: rated 0, to be looked at. */
+function fallback(line: Line, attempt: string | undefined): Translated {
+  const bare = attempt?.replace(PLACEHOLDER, " ").replace(FOREIGN, "").replace(/[{}|\r\n]+/g, " ").replace(/ {2,}/g, " ").trim();
+  // With a foreign word taken out the rest still says more to the viewer than the original language.
+  const isUsable = findProblem(line.text.replace(PLACEHOLDER, ""), bare) === undefined &&
+    /\p{Script=Khmer}{3}/u.test(bare!) && bare!.length >= attempt!.length / 2;
+  return { text: isUsable ? bare! : line.text, confidence: 0 };
 }
 
 /**
  * Translates in batches of whole sentences, checking every line and retrying only the sentences
- * with a bad one. Repeated texts are translated once.
+ * with a bad one. Repeated texts are translated once. A few lines that never come back right do not
+ * stop the job; many of them do, since then something else is wrong.
  */
 export async function translateLines(
   lines: Line[],
   translator: Translator,
   options: TranslateOptions,
-): Promise<Map<number, string>> {
+): Promise<Map<number, Translated>> {
   const { batchSize = 40, contextSize = 8, attempts = 3, glossary = {}, sourceLanguage } = options;
   const ids = new Set(lines.map((l) => l.id));
   const isRepeat = (l: Line) => l.sameAs !== undefined && ids.has(l.sameAs);
@@ -91,35 +142,45 @@ export async function translateLines(
     batches.at(-1)!.push(...sentence);
   }
 
-  const result = new Map<number, string>();
+  const result = new Map<number, Translated>();
   const done: Line[] = [];
   for (const lot of batches) {
     let pending = lot;
-    const context = done.slice(-contextSize).map((l) => ({ ...l, khmer: result.get(l.id) }));
-    const batch = new Map<number, string>();
+    const context = done.slice(-contextSize).map((l) => ({ ...l, khmer: result.get(l.id)?.text }));
+    const batch = new Map<number, Translated>();
+    const lastTry = new Map<number, string>();
     let problems: string[] = [];
+    const rejected = new Map<number, { text: string; problem: string }>();
     for (let attempt = 0; attempt < attempts && pending.length; attempt++) {
-      const reply = await translator.translate({
-        lines: pending, context, glossary, cast: cast ?? [], sourceLanguage,
+      const reply = await askInHalves(translator, {
+        lines: pending, context, glossary, cast: cast ?? [], sourceLanguage, rejected,
       });
-      const byId = new Map(reply.map((r) => [r.id, r.text]));
+      const byId = new Map(reply.map((r) => [r.id, r]));
+      for (const { id, text } of reply) lastTry.set(id, text);
       problems = [];
       pending = toSentences(pending).filter((sentence) => {
         const found = sentence.flatMap((line) => {
-          const problem = findProblem(line.text, byId.get(line.id));
-          return problem ? [`line ${line.id}: ${problem}`] : [];
+          const problem = findProblem(line.text, byId.get(line.id)?.text);
+          if (!problem) return [];
+          rejected.set(line.id, { text: byId.get(line.id)?.text ?? "", problem });
+          return [`line ${line.id}: ${problem}`];
         });
         problems.push(...found);
-        if (!found.length) for (const line of sentence) batch.set(line.id, byId.get(line.id)!);
+        if (!found.length) for (const line of sentence) {
+          const { text, confidence } = byId.get(line.id)!;
+          batch.set(line.id, { text, confidence });
+        }
         return found.length > 0;
       }).flat();
     }
-    for (const [id, text] of [...batch]) {
-      for (const repeat of repeats.get(id) ?? []) batch.set(repeat.id, text);
+    const isTooMany = pending.length > Math.max(2, lot.length / 4);
+    if (!isTooMany) for (const line of pending) batch.set(line.id, fallback(line, lastTry.get(line.id)));
+    for (const [id, translated] of [...batch]) {
+      for (const repeat of repeats.get(id) ?? []) batch.set(repeat.id, translated);
     }
-    for (const [id, text] of batch) result.set(id, text);
+    for (const [id, translated] of batch) result.set(id, translated);
     if (batch.size) await options.onBatch?.(batch);
-    if (pending.length)
+    if (isTooMany)
       throw new Error(`Translation failed after ${attempts} attempts: ${problems.join("; ")}`);
     done.push(...lot);
     options.onProgress?.(result.size, lines.length);

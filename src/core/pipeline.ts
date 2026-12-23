@@ -2,23 +2,15 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { type AssEvent, type AssFile, isTranslatable, parseAss, rewriteAss } from "./ass";
+import { recheckLines } from "./doubts";
+import type { KhmerFont } from "./font";
 import { layoutKhmer } from "./khmer";
 import { detectLanguage } from "./language";
 import { addKhmerTrack, chooseTrack, extractAss, probe, type SubtitleTrack } from "./media";
 import { dropFontOverrides, protect, type ProtectedText, restore } from "./tags";
 import { romajiStyles } from "./romaji";
 import { linkLines } from "./sentences";
-import { type Line, translateLines, type Translator } from "./translator";
-
-export interface KhmerFont {
-  file: string;
-  family: string;
-}
-
-export const defaultFont = (): KhmerFont => ({
-  file: process.env.KAMPUSAB_FONT ?? "C:/Windows/Fonts/KhmerOSsiemreap.ttf",
-  family: process.env.KAMPUSAB_FONT_FAMILY ?? "Khmer OS Siemreap",
-});
+import { type CastMember, type Line, translateLines, type Translator } from "./translator";
 
 export interface PipelineOptions {
   input: string;
@@ -141,12 +133,23 @@ export async function translateMkv(options: PipelineOptions): Promise<PipelineRe
   const { input, output, font, title = "Khmer" } = options;
   const track = await findTrack(input, options.track);
   const ass = prepareAss(await readTrack(input, track), track.language);
-  const translated = await translateLines(toLines(ass), options.translator, {
-    sourceLanguage: ass.sourceLanguage,
-    glossary: options.glossary,
+  const { sourceLanguage } = ass;
+  const { glossary } = options;
+  const lines = toLines(ass);
+  let cast: CastMember[] | undefined;
+  const translated = await translateLines(lines, options.translator, {
+    sourceLanguage,
+    glossary,
+    onCast: (found) => { cast = found; },
     onProgress: options.onProgress,
   });
-  await writeKhmerMkv({ input, output, font, title, content: composeAss(ass, translated, font.family) });
+  const rated = lines.map((l) => {
+    const { text, confidence } = translated.get(l.id)!;
+    return { ...l, translated: text, confidence };
+  });
+  const corrected = await recheckLines(rated, options.translator, { sourceLanguage, glossary, cast });
+  const texts = new Map(rated.map((l) => [l.id, corrected.get(l.id)?.text ?? l.translated]));
+  await writeKhmerMkv({ input, output, font, title, content: composeAss(ass, texts, font.family) });
   return {
     track: track.index,
     sourceLanguage: ass.sourceLanguage,

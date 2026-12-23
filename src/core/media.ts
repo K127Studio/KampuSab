@@ -106,6 +106,8 @@ export async function addKhmerTrack(options: {
       "-map", "0", "-map", "1", "-c", "copy",
       "-attach", font,
       `-metadata:s:t:${info.attachments}`, "mimetype=font/ttf",
+      // Otherwise the MKV keeps the whole path, with the name of whoever made it.
+      `-metadata:s:t:${info.attachments}`, `filename=${path.basename(font)}`,
       ...info.subtitles.flatMap((t) => [`-disposition:s:${t.index}`, "-default"]),
       `-metadata:s:s:${added}`, "language=khm",
       `-metadata:s:s:${added}`, `title=${title}`,

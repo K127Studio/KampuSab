@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isTranslatable, parseAss, rewriteAss } from "../src/core/ass";
+import { linesToShow, recheckLines } from "../src/core/doubts";
 import { parseReply } from "../src/core/gemini";
 import { layoutKhmer, visibleLength } from "../src/core/khmer";
 import { detectLanguage } from "../src/core/language";
@@ -7,7 +8,7 @@ import { chooseTrack, type SubtitleTrack } from "../src/core/media";
 import { composeAss, outputPath, prepareAss, toLines } from "../src/core/pipeline";
 import { toSentences } from "../src/core/sentences";
 import { dropFontOverrides, protect, restore } from "../src/core/tags";
-import { FakeTranslator, findProblem, translateLines, type Translator } from "../src/core/translator";
+import { FakeTranslator, findProblem, Refusal, translateLines, type Translator } from "../src/core/translator";
 
 const SENTENCE = "ខ្ញុំចង់ទៅផ្ទះជាមួយអ្នក";
 
@@ -142,6 +143,7 @@ it("rejects any other script and broken Khmer clusters", () => {
   expect(findProblem("Hello?", "ហלו?")).toBe("wrongScript");
   expect(findProblem("A month ago", "មួយខែមុន νομ...")).toBe("wrongScript");
   expect(findProblem("Observer", "អ្នកសង្kេតការណ៍")).toBe("wrongScript");
+  expect(findProblem("Is it rare?", "វាហácគម្រប់ឬ?")).toBe("wrongScript");
   expect(findProblem("I love CRT TVs!", "ខ្ញុំស្រលាញ់ទូរទស្សន៍ CRT ណាស់!")).toBeUndefined();
 });
 
@@ -206,19 +208,77 @@ it("never cuts a sentence between batches, and translates repeats once", async (
 describe("gemini reply", () => {
   const asked = [{ id: 4, text: "a", joinsNext: true }, { id: 5, text: "b" }, { id: 6, text: "c" }];
   const parse = (items: unknown) => parseReply(JSON.stringify(items), asked);
-  it("gives each part back to its line and flattens line breaks", () => {
-    expect(parse([{ id: 4, whole: "xyz", parts: ["x\ny", "z"] }, { id: 6, parts: ["w"] }]))
-      .toEqual([{ id: 4, text: "x y" }, { id: 5, text: "z" }, { id: 6, text: "w" }]);
-  });
-  it("leaves out only the sentence with the wrong number of parts", () => {
-    expect(parse([{ id: 4, parts: ["x"] }, { id: 6, parts: ["w"] }])).toEqual([{ id: 6, text: "w" }]);
+  const good = { id: 6, parts: ["w"], confidence: 5 };
+  const w = { id: 6, text: "w", confidence: 5 };
+  it("gives each part back to its line, with the rating, and flattens line breaks", () => {
+    expect(parse([{ id: 4, whole: "xyz", parts: ["x\ny", "z"], confidence: 2 }, good]))
+      .toEqual([{ id: 4, text: "x y", confidence: 2 }, { id: 5, text: "z", confidence: 2 }, w]);
   });
   it.each([
-    ["a missing sentence", [{ id: 4, parts: ["x", "y"] }]],
-    ["a repeated sentence", [{ id: 4, parts: ["x", "y"] }, { id: 4, parts: ["x", "y"] }]],
-    ["an unknown sentence", [{ id: 4, parts: ["x", "y"] }, { id: 9, parts: ["w"] }]],
-    ["a wrong type", [{ id: "4", parts: ["x", "y"] }, { id: 6, parts: ["w"] }]],
-    ["an empty part", [{ id: 4, parts: ["x", ""] }, { id: 6, parts: ["w"] }]],
-  ])("refuses %s", (_, items) => expect(parse(items)).toEqual([]));
+    ["missing", []],
+    ["with too few parts", [{ id: 4, parts: ["x"], confidence: 5 }]],
+    ["repeated", [{ id: 4, parts: ["x", "y"], confidence: 5 }, { id: 4, parts: ["x", "y"], confidence: 5 }]],
+    ["of a wrong type", [{ id: "4", parts: ["x", "y"], confidence: 5 }]],
+    ["with an empty part", [{ id: 4, parts: ["x", ""], confidence: 5 }]],
+    ["without a rating", [{ id: 4, parts: ["x", "y"] }]],
+  ])("leaves out only a sentence %s", (_, items) => expect(parse([...items, good])).toEqual([w]));
   it("refuses a cut reply", () => expect(parseReply('[{"id":4,"pa', asked)).toEqual([]));
+});
+
+describe("difficult lines", () => {
+  const lines = Array.from({ length: 8 }, (_, id) => ({ id, text: `line ${id}` }));
+  const fake = new FakeTranslator();
+  it("goes on without a line that never comes back right", async () => {
+    const stubborn: Translator = {
+      translate: async (r) => (await fake.translate(r)).map((x) => (x.id === 3 ? { ...x, text: "ហלו" } : x)),
+    };
+    const out = await translateLines(lines, stubborn, { sourceLanguage: "eng" });
+    expect(out.get(3)).toEqual({ text: "line 3", confidence: 0 });
+    expect(out.size).toBe(8);
+    const nearly: Translator = {
+      translate: async (r) => r.lines.map(({ id }) => ({ id, text: id === 3 ? `${SENTENCE}ရှား` : SENTENCE })),
+    };
+    expect((await translateLines(lines, nearly, { sourceLanguage: "eng" })).get(3)).toEqual({ text: SENTENCE, confidence: 0 });
+  });
+  it("says what was wrong when it asks again", async () => {
+    const told: (string | undefined)[] = [];
+    const learning: Translator = {
+      translate: async (r) => {
+        const problem = r.rejected?.get(3)?.problem;
+        told.push(problem);
+        return (await fake.translate(r)).map((x) => (x.id === 3 && !problem ? { ...x, text: "ရှား" } : x));
+      },
+    };
+    const out = await translateLines(lines, learning, { sourceLanguage: "eng" });
+    expect(told).toEqual([undefined, "wrongScript"]);
+    expect(out.get(3)!.confidence).not.toBe(0);
+  });
+  it("isolates a refused line, and still stops when the service is down", async () => {
+    const refusing: Translator = {
+      translate: async (r) => {
+        if (r.lines.some((l) => l.id === 5)) throw new Refusal("blocked");
+        return fake.translate(r);
+      },
+    };
+    const out = await translateLines(lines, refusing, { sourceLanguage: "eng" });
+    expect([...out].filter(([, t]) => t.confidence === 0).map(([id]) => id)).toEqual([5]);
+    const down: Translator = { translate: async () => { throw new Error("quota"); } };
+    await expect(translateLines(lines, down, { sourceLanguage: "eng" })).rejects.toThrow("quota");
+  });
+  it("reads again only the uncertain lines, and shows only those still uncertain", async () => {
+    const rated = lines.map((l) => ({ ...l, translated: SENTENCE, confidence: [5, 3, 5, 2, 5, 0, 5, 5][l.id] }));
+    let asked: number[] = [];
+    const translator: Translator = {
+      translate: async () => [],
+      recheck: async (doubts) => {
+        asked = doubts.map((d) => d.parts[0].id);
+        return asked.map((id) => ({ id, text: SENTENCE, confidence: id === 3 ? 1 : 5 }));
+      },
+    };
+    const fixed = await recheckLines(rated, translator, { sourceLanguage: "eng" });
+    expect(asked).toEqual([1, 3, 5]);
+    expect([...linesToShow(rated.map((l) => ({ ...l, ...fixed.get(l.id) })))]).toEqual([3]);
+    const failing: Translator = { ...translator, recheck: async () => { throw new Error("busy"); } };
+    expect((await recheckLines(rated, failing, { sourceLanguage: "eng" })).size).toBe(0);
+  });
 });

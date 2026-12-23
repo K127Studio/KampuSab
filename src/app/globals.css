@@ -5,11 +5,18 @@
 @import "@fontsource/rubik/400.css";
 @import "@fontsource/rubik/500.css";
 @import "@fontsource/rubik/700.css";
-@import "@fontsource/kantumruy-pro/400.css";
-@import "@fontsource/kantumruy-pro/700.css";
 
 @source "../";
 @source "../../dem-ui.config.ts";
+
+/* One file for every weight: it is bold already, so browsers must not embolden it again. */
+@font-face {
+  font-family: "Matcha Pro KH";
+  src: url("/fonts/MatchaProKH-Regular.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC;
+}
 
 /* KampuSab over the neobrutalism theme: the mascot's mint, yellow, coral and chocolate. */
 [data-theme~="neobrutalism"] {
@@ -49,10 +56,10 @@
   --ui-shadow-card: 6px 6px 0 var(--color-black);
   --ui-shadow-modal: 10px 10px 0 var(--color-black);
 
-  /* Kantumruy Pro takes over for Khmer, which the Latin fonts lack. */
-  --ui-font-display: "Unbounded", "Kantumruy Pro", ui-sans-serif, sans-serif;
-  --ui-font-body: "Rubik", "Kantumruy Pro", ui-sans-serif, sans-serif;
-  --ui-font-interactive: "Rubik", "Kantumruy Pro", ui-sans-serif, sans-serif;
+  /* Matcha Pro KH takes over for Khmer, which the Latin fonts lack. */
+  --ui-font-display: "Unbounded", "Matcha Pro KH", ui-sans-serif, sans-serif;
+  --ui-font-body: "Rubik", "Matcha Pro KH", ui-sans-serif, sans-serif;
+  --ui-font-interactive: "Rubik", "Matcha Pro KH", ui-sans-serif, sans-serif;
   --ui-button-transform: none;
 }
 

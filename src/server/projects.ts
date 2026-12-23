@@ -2,11 +2,14 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { access, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { subtitleFont } from "@/core/font";
 import { geminiFromEnv } from "@/core/gemini";
+import { linesToShow, recheckLines } from "@/core/doubts";
+import { stoppable } from "@/core/stoppable";
 import {
-  composeAss, defaultFont, findTrack, outputPath, prepareAss, readTrack, toLines, writeKhmerMkv,
+  composeAss, findTrack, outputPath, prepareAss, readTrack, toLines, writeKhmerMkv,
 } from "@/core/pipeline";
-import { FakeTranslator, findProblem, translateLines } from "@/core/translator";
+import { FakeTranslator, findProblem, translateLines, type Translator } from "@/core/translator";
 import type { Project, ProjectSummary } from "@/lib/project";
 
 const ROOT = path.join(/* turbopackIgnore: true */ process.cwd(), "data", "projects");
@@ -16,6 +19,11 @@ const shared = globalThis as typeof globalThis & {
   kampusab?: { running: Set<string>; queues: Map<string, Promise<unknown>> };
 };
 const { running, queues } = (shared.kampusab ??= { running: new Set(), queues: new Map() });
+
+/** How to stop each running translation, and when it has really ended. */
+const jobs = ((globalThis as typeof globalThis & {
+  kampusabJobs?: Map<string, { controller: AbortController; ended: Promise<void> }>;
+}).kampusabJobs ??= new Map());
 
 function fileOf(id: string): string {
   if (!/^[a-f0-9]{12}$/.test(id)) throw new Error("Invalid project id");
@@ -86,6 +94,7 @@ export async function createProject(
   const track = await findTrack(input, trackIndex);
   const sourceAss = await readTrack(input, track);
   const ass = prepareAss(sourceAss, track.language);
+  await subtitleFont(); // A wrong font link shows now, not when the translation is over.
   const id = randomBytes(6).toString("hex");
   await queued(id, () =>
     write({
@@ -125,23 +134,34 @@ export async function startTranslation(id: string) {
         done: p.lines.filter((l) => l.translated !== undefined).length,
       };
     });
-    void translate(project);
+    const controller = new AbortController();
+    const ended = translate(project, controller.signal).finally(() => jobs.delete(id));
+    jobs.set(id, { controller, ended });
   } catch (error) {
     running.delete(id);
     throw error;
   }
 }
 
-async function translate(project: Project) {
+/** Finished lines are kept, so that the translation can be resumed. */
+export async function stopTranslation(id: string) {
+  const job = jobs.get(id);
+  if (!job) return;
+  job.controller.abort();
+  await job.ended;
+}
+
+async function translate(project: Project, signal: AbortSignal) {
   const { id } = project;
   let error: string | undefined;
   try {
     // A test project stays one: placeholder and real lines must never mix.
     const translator = project.isTest ? new FakeTranslator() : geminiFromEnv();
     if (!translator) throw new Error("noKey");
+    const asked = stoppable(translator, signal);
     await translateLines(
       project.lines.filter((l) => l.translated === undefined),
-      translator,
+      asked,
       {
         sourceLanguage: project.sourceLanguage,
         glossary: project.glossary,
@@ -149,12 +169,16 @@ async function translate(project: Project) {
         onCast: async (cast) => { await update(id, (p) => { p.cast = cast; }); },
         onBatch: async (batch) => {
           await update(id, (p) => {
-            for (const [line, text] of batch) p.lines[line].translated = text;
+            for (const [line, { text, confidence }] of batch) {
+              Object.assign(p.lines[line], { translated: text, confidence });
+            }
             if ("model" in translator && translator.model) p.models = [...new Set([...(p.models ?? []), translator.model])];
           });
         },
       },
     );
+    await recheck(id, asked);
+    if (signal.aborted) throw new Error("stopped");
     if (project.autoExport) await writeExport(await queued(id, () => read(id)));
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
@@ -169,6 +193,22 @@ async function translate(project: Project) {
   } finally {
     running.delete(id);
   }
+}
+
+/** A quick second reading of the few uncertain lines, then marks those still worth a look. */
+async function recheck(id: string, translator: Translator) {
+  const { lines, sourceLanguage, glossary, cast } = await update(id, (p) => {
+    if (p.run) p.run.isRechecking = true;
+  });
+  const corrected = await recheckLines(lines, translator, { sourceLanguage, glossary, cast });
+  await update(id, (p) => {
+    for (const [line, { text, confidence }] of corrected) {
+      Object.assign(p.lines[line], { translated: text, confidence });
+    }
+    const shown = linesToShow(p.lines);
+    for (const line of p.lines) line.isDoubtful = shown.has(line.id);
+    if (p.run) p.run.isRechecking = false;
+  });
 }
 
 export async function saveLine(id: string, lineId: number, text: string) {
@@ -198,7 +238,7 @@ export async function exportProject(id: string): Promise<string> {
 }
 
 async function writeExport(project: Project): Promise<string> {
-  const font = defaultFont();
+  const font = await subtitleFont();
   const content = composeAss(
     prepareAss(project.sourceAss, project.trackLanguage, project.skipsRomaji ?? false),
     new Map(project.lines.map((l) => [l.id, l.translated!])),
