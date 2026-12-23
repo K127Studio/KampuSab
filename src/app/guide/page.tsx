@@ -52,7 +52,8 @@ export default async function GuidePage() {
           <Box as="li" key={step.title} className="relative flex">
             <Card className={`flex-1 ${TINTS.sun}`}>
               <CardContent className="flex h-full flex-col items-center gap-3 text-center">
-                <Mascot pose={POSES[i]} className="h-32 w-auto" />
+                {/* The ones on the left look towards the middle. */}
+                <Mascot pose={POSES[i]} className={`h-32 w-auto ${i % 2 === 0 ? "-scale-x-100" : ""}`} />
                 <Heading level={2} size="lg"><Text className="text-(--ks-mark)">{i + 1}.</Text> {step.title}</Heading>
                 <Paragraph>{step.text}</Paragraph>
               </CardContent>

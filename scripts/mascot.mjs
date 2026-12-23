@@ -24,7 +24,47 @@ const face = {
     <path d="M585 330q-26 40 0 48q26-8 0-48z" fill="#8fd3f4" stroke="${INK}" stroke-width="6"/>`,
   work: `<g ${line} stroke-width="11"><circle cx="277" cy="430" r="52" fill="#fff" fill-opacity=".35"/><circle cx="493" cy="447" r="52" fill="#fff" fill-opacity=".35"/><path d="M329 432q56-20 112 10M225 424l-90-14M545 452l66 6"/></g>`,
 };
-const variant = (overlay) => sharp(base).composite([{ input: svg(overlay) }]).png().toBuffer();
+const variant = (overlay, pose = base) => sharp(pose).composite([{ input: svg(overlay) }]).png().toBuffer();
+
+// Other poses. The source waves, with one leg up: what moves is erased, and drawn again on top.
+const GREEN = "#bcebb1";
+const over = async (image, ...layers) =>
+  sharp(image).composite(layers.map((input) => ({ input }))).png().toBuffer();
+const cut = (image, path, blend) =>
+  sharp(image).composite([{ input: svg(`<path d="${path}"/>`), blend }]).png().toBuffer();
+const fill = (path, colour = FUR) => `<path d="${path}" fill="${colour}"/>`;
+const stroke = (path) => `<path d="${path}" ${line} stroke-width="10.5"/>`;
+
+// Both feet on the ground, from the left hip to the tail.
+const LEGS = "C182 823 190 864 203 894C210 908 213 919 214 928C216 950 234 959 267 959C303 959 325 949 328 924C329 912 336 906 348 906C359 906 367 912 368 924C370 949 391 959 425 959C456 959 471 948 471 924C471 908 473 894 479 877";
+const standing = await over(
+  await cut(base, "M150 762L172 762L176 790L221 823L340 864L450 864L471 881L483 888L476 901V981H150Z", "dest-out"),
+  svg(`<defs><filter id="soft"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <path d="M192 768Q250 742 316 762L340 822L450 855L472 882L340 901L221 882L197 827Z" fill="${FUR}" filter="url(#soft)"/>
+    ${fill(`M175 758L180 784${LEGS}L450 857L340 822L235 790L205 758Z`)}${stroke(`M175 758L180 784${LEGS}`)}`));
+
+// Arms along the body: the hood is completed where the raised arm was.
+const HOOD = "M50 548C60 562 71 570 85 577C125 606 200 634 300 649C330 653 355 655 384 655";
+const head = await over(
+  await cut(base, "M0 0H717V560L640 630L610 647L580 657L540 664L500 667L450 666L400 661L340 660L300 649C200 634 125 606 85 577L60 572L0 560Z", "dest-in"),
+  svg(`${fill("M108 495L170 495L174 545L150 540Z")}
+    ${fill("M66 500L112 495C122 524 142 536 176 551L205 572L262 596L262 626L300 640L300 649C200 634 125 606 85 577L68 564Z", GREEN)}
+    ${stroke("M117 488C122 520 140 535 172 550L205 566")}${stroke(HOOD)}`));
+const TAIL = "M605 803L585 773C566 745 548 728 520 716";
+const tail = await over(
+  await cut(base, "M526 768L584 768L625 800H717V981H560L468 890L500 850Z", "dest-in"),
+  svg(`${fill(`${TAIL}V790Z`, GREEN)}${stroke(TAIL)}`));
+const BODY = `M166 620C166 690 174 740 180 784${LEGS}C510 858 527 825 526 780C526 740 520 700 505 640`;
+const ARMS = ["M172 610C148 665 130 722 132 764C134 797 180 799 189 767C194 745 200 722 207 700",
+  "M512 645C543 680 560 724 558 764C556 797 510 799 501 767C496 745 490 722 483 700"];
+const calm = await over(tail, svg([BODY, ...ARMS].map((d) => fill(d) + stroke(d)).join("")), head);
+
+// Both arms up: the right one mirrors the other.
+const RIGHT_ARM = "M526 800C526 780 524 764 523 754C521 732 520 712 526 694C578 672 634 626 652 580C666 543 650 506 613 505C582 505 570 531 583 554C573 590 545 625 497 660";
+const cheering = await over(
+  await cut(base, "M516 669L545 668L585 660L612 649L650 640V768L583 768L570 762L516 762Z", "dest-out"),
+  svg(`${fill(`${TAIL}V790Z`, GREEN)}${stroke(TAIL)}
+    ${fill("M480 672H526V694L520 752L523 785L480 780Z")}${fill(`${RIGHT_ARM}L480 672V700Z`)}${stroke(RIGHT_ARM)}`));
 
 /** Extra room around the mascot for props, then WebP. */
 async function save(name, image, { left = 0, right = 0, top = 0, props = "", width = 520 } = {}) {
@@ -39,11 +79,11 @@ const z = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0
 const bubble = `<path d="M40 40h330a30 30 0 0 1 30 30v130a30 30 0 0 1-30 30H150l-60 60v-60H40a30 30 0 0 1-30-30V70a30 30 0 0 1 30-30z" fill="#fff" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>
   <text x="205" y="165" font-family="Khmer OS Siemreap" font-size="92" text-anchor="middle" fill="${INK}">សួស្តី</text>`;
 
-const work = await variant(face.work), happy = await variant(face.happy);
+const work = await variant(face.work, calm), happy = await variant(face.happy, cheering);
 const sleep = await variant(face.sleep), oops = await variant(face.oops);
 await Promise.all([
   save("wave", base),
-  save("talk", base, { right: 420, props: `<g transform="translate(700 60)">${bubble}</g>`, width: 820 }),
+  save("talk", standing, { right: 420, props: `<g transform="translate(700 60)">${bubble}</g>`, width: 820 }),
   save("work", work),
   save("happy", happy, { left: 60, right: 60, top: 20, props: star(60, 200, 1.5) + star(780, 150, 1.8) + star(770, 640, 1.1) }),
   save("sleep", sleep, { right: 150, top: 60, props: z(690, 190, 1) + z(750, 100, 1.4) + z(790, 10, 0.8) }),

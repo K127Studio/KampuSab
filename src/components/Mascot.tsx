@@ -4,7 +4,7 @@ import { BASE_PATH } from "@/lib/site";
 const SIZES = {
   wave: [520, 711], flip: [520, 711], work: [520, 711], oops: [520, 711],
   pink: [520, 711], sky: [520, 711], grape: [520, 711],
-  talk: [820, 708], happy: [520, 622], sleep: [520, 624], peek: [420, 296], avatar: [192, 192],
+  talk: [820, 708], happy: [520, 622], sleep: [520, 624], "peek-face": [420, 296], avatar: [192, 192],
 } as const;
 
 export type MascotPose = keyof typeof SIZES;

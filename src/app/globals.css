@@ -196,6 +196,7 @@ meter::-webkit-meter-even-less-good-value { background: var(--ui-warning); }
 }
 @keyframes ks-pat { 40% { transform: scale(1.15, 0.85); } 70% { transform: translateY(-26px) scale(0.95, 1.08); } }
 @keyframes ks-heart { from { opacity: 1; } to { opacity: 0; transform: translateY(-130px) scale(1.6); } }
+@keyframes ks-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
 @keyframes ks-phrase { from { opacity: 0; transform: translateY(10px); } }
 
 .animate-ks-bob, .ks-bob { animation: ks-bob 1.4s ease-in-out infinite; }
@@ -208,6 +209,8 @@ meter::-webkit-meter-even-less-good-value { background: var(--ui-warning); }
 .ks-spin { animation: ks-spin 2.4s ease-in-out infinite; }
 .ks-jump { animation: ks-jump 0.8s ease-in-out infinite; transform-origin: bottom; }
 .ks-pat { animation: ks-pat 0.5s ease-out; transform-origin: bottom; }
+.ks-eye { transform-box: fill-box; transform-origin: center; }
+.ks-blink { animation: ks-blink 4.5s ease-in-out infinite; }
 .ks-phrase { animation: ks-phrase 0.4s ease-out; }
 .ks-heart {
   position: absolute; top: 30%; font-size: 1.75rem; opacity: 0; pointer-events: none;

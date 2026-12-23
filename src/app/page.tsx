@@ -35,7 +35,7 @@ export default async function HomePage() {
       />
       <Card as="section" className={TINTS.sun}>
         <CardContent className="flex flex-col items-center gap-6 p-5 text-center md:flex-row md:p-8 md:text-left">
-          <Mascot pose="wave" className="h-32 w-auto shrink-0" />
+          <Mascot pose="flip" className="h-32 w-auto shrink-0" />
           <Box className="min-w-0 flex-1">
             <Heading level={2} size="xl">{t.home.curious}</Heading>
             <Paragraph className="mt-1">{t.home.curiousText}</Paragraph>

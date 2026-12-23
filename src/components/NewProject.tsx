@@ -15,7 +15,9 @@ import { MAX_SUBTITLES } from "@/lib/site";
 import { isUnreadable, rememberVideo } from "@/lib/video";
 import { createProject } from "@/server/actions";
 import { Mascot } from "./Mascot";
+import { PeekingMascot } from "./PeekingMascot";
 import { PANEL, StepCard } from "./StepCard";
+import { isMkv, useVideoDrop } from "./useVideoDrop";
 import { VideoPicker } from "./VideoPicker";
 
 interface Video {
@@ -61,6 +63,7 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
     setVideo({ file, tracks, suggested });
     setTrack(String(suggested));
   });
+  const isOver = useVideoDrop(!isLocked && !busy, (file) => (isMkv(file) ? void inspect(file) : setError("notMkv")));
   const start = () => attempt(t.create.extracting, async () => {
     if (!video) return;
     const { file, tracks } = video;
@@ -84,11 +87,12 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
   return (
     <>
       <StepCard number={second} tint="mint" title={t.create.video} subtitle={t.create.videoHint}>
-        <Box className={`${PANEL} flex flex-col gap-6 border-dashed`}>
+        {/* It lights up while a file is dragged over the page. */}
+        <Box className={`${PANEL} flex flex-col gap-6 border-dashed transition-colors ${isOver ? "text-on-primary [--ui-surface:var(--ui-primary)]" : ""}`}>
           <Box className="flex flex-col items-center gap-4 text-center">
-            <Box className={isLocked || video ? undefined : "-mb-5"}>
-              <Mascot pose={isLocked ? "sleep" : video ? "happy" : "peek"} className="h-28 w-auto" />
-            </Box>
+            {isLocked || video
+              ? <Mascot pose={isLocked ? "sleep" : "happy"} className="h-28 w-auto" />
+              : <Box className="-mb-5"><PeekingMascot isExcited={isOver} /></Box>}
             {isLocked && (
               <Paragraph className="flex items-center gap-2 font-bold">
                 <LockKeyhole aria-hidden className="size-5 shrink-0" /> {t.create.locked}
@@ -102,9 +106,16 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
                 </Paragraph>
               </Box>
             )}
-            <VideoPicker size="lg" variant="primary" icon={<FolderSearch />} disabled={isLocked} onPick={inspect}>
+            {/* Above the mascot, which peeks from behind it. */}
+            <VideoPicker className="relative z-1" size="lg" variant="primary" icon={<FolderSearch />} disabled={isLocked} onPick={inspect}>
               {t.create.browse}
             </VideoPicker>
+            {/* Nothing can be dragged with a finger. */}
+            {!isLocked && (
+              <Paragraph size="sm" isMuted={!isOver} isBold={isOver} className="hidden pointer-fine:block">
+                {isOver ? t.create.drop : t.create.orDrag}
+              </Paragraph>
+            )}
           </Box>
         </Box>
         <Paragraph size="sm">{t.home.privacyNote}</Paragraph>

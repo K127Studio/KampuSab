@@ -51,7 +51,7 @@ To set a key for the command line, or to share one between several browsers, use
 ## How to use it
 
 1. **Choose how to translate.** Use the free videos left today, if the app has a shared key, or connect your own.
-2. **Choose a video.** Pick an MKV on your device.
+2. **Choose a video.** Pick an MKV on your device, or drag it onto the page.
 3. **Check the subtitle track.** The best one is already selected: full English dialogue is preferred over forced or "Signs & Songs" tracks.
 4. **Set the options and start.** Leave the review off to get the video as soon as the translation ends, or turn it on to check the lines first. In the glossary, write one pair per line: `original = khmer`.
 
