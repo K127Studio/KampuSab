@@ -158,6 +158,10 @@ To support another Gemini model, first try it on real dialogue, then add it to `
 
 When previewing with FFmpeg, do not use the `subtitles=` filter: it breaks Khmer shaping (dotted circles, detached subscripts). Extract the track and use `ass=` instead.
 
+## Terms of use
+
+Use KampuSab only with videos and subtitles that you own or have permission to translate. The full terms are in the app, at `/terms`, linked at the bottom of every page.
+
 ## Fonts
 
 | Font | Used for | Licence |

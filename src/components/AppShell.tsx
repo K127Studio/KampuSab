@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AdminShell, Box, LocaleSwitch, Small, Strong, Switch, useThemeMode } from "@dem-ui/core";
+import { AdminShell, Box, Link, LocaleSwitch, Small, Strong, Switch, useThemeMode } from "@dem-ui/core";
 import { BookOpen, Clapperboard, FolderHeart } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES } from "@/i18n/messages";
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ),
       }}
       header={{
-        title: pages.find((p) => isActive(p.href))?.name,
+        title: pathname === "/terms" ? t.terms.title : pages.find((p) => isActive(p.href))?.name,
         children: (
           <>
             <LocaleSwitch
@@ -58,7 +58,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         ),
       }}
     >
-      <Box className="mx-auto max-w-6xl">{children}</Box>
+      <Box className="mx-auto max-w-6xl">
+        {children}
+        <Box as="footer" className="mt-12 text-center">
+          <Small isMuted><Link href="/terms">{t.terms.title}</Link></Small>
+        </Box>
+      </Box>
     </AdminShell>
   );
 }

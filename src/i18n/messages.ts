@@ -134,6 +134,20 @@ const en = {
     background: "You can leave this page: the work goes on while the app is running.",
     hide: "Hide", show: "Show KampuSab",
   },
+  terms: {
+    title: "Terms of use", intro: "By using KampuSab you accept these terms.",
+    sections: [
+      { title: "Your videos are your responsibility", text: "Use KampuSab only with videos and subtitles that you own or have permission to translate. Subtitles are usually protected by copyright, and so are their translations. Having a copy of a video does not by itself give you the right to translate it or to share the result." },
+      { title: "Private content", text: "Do not translate content that holds other people's private or confidential information without their permission." },
+      { title: "What you must not do", text: "Do not use KampuSab to break the law, to violate copyright or privacy, or to distribute content without the permission of its owner." },
+      { title: "We do not provide or check content", text: "KampuSab does not offer videos or subtitles, and we do not see or approve what you translate. You alone decide what to translate and what to do with the result." },
+      { title: "Translations can be wrong", text: "They are made by artificial intelligence and may contain mistakes or unsuitable words. Review them before you share them, and do not rely on them for medical, legal, safety or other important matters." },
+      { title: "Google Gemini", text: "The text of the subtitles is sent to Google Gemini, under Google's own terms. With a free key, Google may use that text to improve its products. If you connect your own key, its use, limits and costs are your responsibility." },
+      { title: "No warranty, limited liability", text: "KampuSab is provided as it is, without any warranty. As far as the law allows, K127 Studio is not liable for how the app is used, for the content translated with it, or for damage or loss that comes from its use. Keep a copy of your files." },
+      { title: "Names and trademarks", text: "KampuSab is independent. It is not connected to Google or to the owners of the works that people translate. Names and trademarks belong to their owners." },
+    ],
+    updated: "Last updated: 23 December 2026",
+  },
   notFound: { title: "Nothing here", text: "This page or project no longer exists.", back: "Go to projects" },
   errors: {
     title: "Oops!", ok: "Got it",
@@ -304,6 +318,20 @@ const km: Messages = {
     pat: "អង្អែលតួអង្គ", pats: (n) => `អង្អែល ${n} ដង`,
     background: "អ្នកអាចចាកចេញពីទំព័រនេះបាន៖ ការងារនៅតែបន្ត ដរាបណាកម្មវិធីនៅបើក។",
     hide: "លាក់", show: "បង្ហាញ KampuSab",
+  },
+  terms: {
+    title: "លក្ខខណ្ឌប្រើប្រាស់", intro: "ពេលប្រើ KampuSab អ្នកយល់ព្រមតាមលក្ខខណ្ឌទាំងនេះ។",
+    sections: [
+      { title: "អ្នកទទួលខុសត្រូវលើវីដេអូរបស់អ្នក", text: "សូមប្រើ KampuSab តែជាមួយវីដេអូ និងអក្សររត់ដែលជារបស់អ្នក ឬដែលអ្នកមានការអនុញ្ញាតឱ្យបកប្រែ។ ជាធម្មតា អក្សររត់ និងការបកប្រែរបស់វាត្រូវបានការពារដោយសិទ្ធិអ្នកនិពន្ធ។ ការមានវីដេអូមួយច្បាប់ មិនមែនមានន័យថាអ្នកមានសិទ្ធិបកប្រែ ឬចែករំលែកលទ្ធផលនោះទេ។" },
+      { title: "ព័ត៌មានឯកជន", text: "កុំបកប្រែខ្លឹមសារដែលមានព័ត៌មានឯកជន ឬសម្ងាត់របស់អ្នកដទៃ ដោយគ្មានការអនុញ្ញាតពីពួកគេ។" },
+      { title: "អ្វីដែលមិនត្រូវធ្វើ", text: "កុំប្រើ KampuSab ដើម្បីល្មើសច្បាប់ រំលោភសិទ្ធិអ្នកនិពន្ធ ឬឯកជនភាព ឬចែកចាយខ្លឹមសារដោយគ្មានការអនុញ្ញាតពីម្ចាស់។" },
+      { title: "យើងមិនផ្តល់ ឬត្រួតពិនិត្យខ្លឹមសារទេ", text: "KampuSab មិនផ្តល់វីដេអូ ឬអក្សររត់ទេ ហើយយើងមិនមើល ឬអនុម័តអ្វីដែលអ្នកបកប្រែឡើយ។ មានតែអ្នកប៉ុណ្ណោះដែលសម្រេចថាបកប្រែអ្វី និងប្រើលទ្ធផលយ៉ាងណា។" },
+      { title: "ការបកប្រែអាចមានកំហុស", text: "ការបកប្រែធ្វើឡើងដោយបញ្ញាសិប្បនិម្មិត ហើយអាចមានកំហុស ឬពាក្យមិនសមរម្យ។ សូមពិនិត្យមុនពេលចែករំលែក ហើយកុំពឹងផ្អែកលើវាសម្រាប់រឿងវេជ្ជសាស្ត្រ ច្បាប់ សុវត្ថិភាព ឬរឿងសំខាន់ផ្សេងទៀត។" },
+      { title: "Google Gemini", text: "អត្ថបទអក្សររត់ត្រូវផ្ញើទៅ Google Gemini តាមលក្ខខណ្ឌរបស់ Google។ បើប្រើសោឥតគិតថ្លៃ Google អាចប្រើអត្ថបទនោះដើម្បីកែលម្អផលិតផលរបស់ខ្លួន។ បើអ្នកភ្ជាប់សោផ្ទាល់ខ្លួន អ្នកទទួលខុសត្រូវលើការប្រើប្រាស់ ដែនកំណត់ និងថ្លៃចំណាយរបស់វា។" },
+      { title: "គ្មានការធានា និងដែនកំណត់នៃការទទួលខុសត្រូវ", text: "KampuSab ត្រូវបានផ្តល់ជូនតាមសភាពដែលមាន ដោយគ្មានការធានាណាមួយឡើយ។ ក្នុងកម្រិតដែលច្បាប់អនុញ្ញាត K127 Studio មិនទទួលខុសត្រូវចំពោះរបៀបដែលកម្មវិធីត្រូវបានប្រើ ខ្លឹមសារដែលត្រូវបានបកប្រែ ឬការខូចខាត ឬបាត់បង់ដែលកើតពីការប្រើប្រាស់វាទេ។ សូមរក្សាទុកច្បាប់ចម្លងនៃឯកសាររបស់អ្នក។" },
+      { title: "ឈ្មោះ និងពាណិជ្ជសញ្ញា", text: "KampuSab ជាកម្មវិធីឯករាជ្យ។ វាមិនពាក់ព័ន្ធជាមួយ Google ឬម្ចាស់ស្នាដៃដែលគេបកប្រែទេ។ ឈ្មោះ និងពាណិជ្ជសញ្ញាជារបស់ម្ចាស់រៀងៗខ្លួន។" },
+    ],
+    updated: "កែប្រែចុងក្រោយ៖ ២៣ ធ្នូ ២០២៦",
   },
   notFound: { title: "គ្មានអ្វីនៅទីនេះទេ", text: "ទំព័រ ឬគម្រោងនេះលែងមានទៀតហើយ។", back: "ទៅកាន់គម្រោង" },
   errors: {
