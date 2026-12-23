@@ -3,17 +3,26 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Badge, Box, Button, Code, Form, FormErrorDialog, Heading, Input, Paragraph, RadioGroup, SavingOverlay, Textarea,
+  Badge, Box, Button, Code, FormErrorDialog, Heading, Paragraph, RadioGroup, SavingOverlay, Textarea,
   ToggleRow,
 } from "@dem-ui/core";
-import { FileVideo, Languages, LockKeyhole } from "lucide-react";
+import { FileVideo, FolderSearch, Languages, LockKeyhole } from "lucide-react";
+import { chooseTrack, readSubtitles, type SubtitleTrack, subtitleTracks } from "@/core/matroska";
 import { useI18n } from "@/i18n/client";
 import { errorText, languageName } from "@/i18n/messages";
 import { parseGlossary } from "@/lib/project";
-import { createProject, inspectVideo, type VideoView } from "@/server/actions";
-import { FileBrowser } from "./FileBrowser";
+import { MAX_SUBTITLES } from "@/lib/site";
+import { isUnreadable, rememberVideo } from "@/lib/video";
+import { createProject } from "@/server/actions";
 import { Mascot } from "./Mascot";
 import { PANEL, StepCard } from "./StepCard";
+import { VideoPicker } from "./VideoPicker";
+
+interface Video {
+  file: File;
+  tracks: SubtitleTrack[];
+  suggested: number;
+}
 
 const SUBTITLES_STEP = "subtitles-step";
 
@@ -21,8 +30,7 @@ const SUBTITLES_STEP = "subtitles-step";
 export function NewProject({ isLocked }: { isLocked: boolean }) {
   const { t } = useI18n();
   const router = useRouter();
-  const [file, setFile] = useState("");
-  const [video, setVideo] = useState<VideoView>();
+  const [video, setVideo] = useState<Video>();
   const [track, setTrack] = useState("");
   const [glossary, setGlossary] = useState("");
   const [wantsReview, setWantsReview] = useState(false);
@@ -36,27 +44,41 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
     document.getElementById(SUBTITLES_STEP)?.scrollIntoView({ behavior: isCalm ? "auto" : "smooth" });
   }, [video]);
 
-  function choose(path: string) {
-    setFile(path);
+  /** The task returns true when it leaves the page: the overlay then stays until the next one is there. */
+  async function attempt(label: string, task: () => Promise<boolean | void>) {
+    setBusy(label);
+    try {
+      if (await task()) return;
+    } catch (e) {
+      setError(isUnreadable(e) ? "unreadable" : e instanceof Error ? e.message : String(e));
+    }
+    setBusy(undefined);
+  }
+  const inspect = (file: File) => attempt(t.create.reading, async () => {
     setVideo(undefined);
-  }
-  async function inspect(path: string) {
-    setBusy(t.create.reading);
-    const result = await inspectVideo(path);
-    setBusy(undefined);
-    if (!result.ok) return setError(result.error);
-    setVideo(result.data);
-    setTrack(String(result.data.suggested));
-  }
-  async function start() {
+    const tracks = await subtitleTracks(file);
+    const suggested = chooseTrack(tracks).index;
+    setVideo({ file, tracks, suggested });
+    setTrack(String(suggested));
+  });
+  const start = () => attempt(t.create.extracting, async () => {
     if (!video) return;
-    setBusy(t.create.extracting);
-    const result = await createProject(video.input, Number(track), parseGlossary(glossary), !wantsReview);
-    if (result.ok) return router.push(`/projects/${result.data}`);
-    setBusy(undefined);
-    setError(result.error);
-    router.refresh();
-  }
+    const { file, tracks } = video;
+    const { index, language } = tracks[Number(track)];
+    const subtitles = await readSubtitles(file, index);
+    if (subtitles.length > MAX_SUBTITLES) throw new Error("tooLarge");
+    const result = await createProject({
+      name: file.name, size: file.size, track: index, language, subtitles,
+      glossary: parseGlossary(glossary), autoExport: !wantsReview,
+    });
+    if (!result.ok) {
+      router.refresh();
+      throw new Error(result.error);
+    }
+    void rememberVideo(result.data, file);
+    router.push(`/projects/${result.data}`);
+    return true;
+  });
 
   const [, second, third, fourth] = t.create.numbers;
   return (
@@ -76,20 +98,14 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
               <Box className="max-w-full">
                 <Paragraph size="sm" isMuted>{t.create.chosen}</Paragraph>
                 <Paragraph className="flex items-center justify-center gap-2 font-bold break-all">
-                  <FileVideo aria-hidden className="size-5 shrink-0" /> {video.input.split(/[\\/]/).pop()}
+                  <FileVideo aria-hidden className="size-5 shrink-0" /> {video.file.name}
                 </Paragraph>
               </Box>
             )}
-            <FileBrowser disabled={isLocked} onPick={(path) => { choose(path); void inspect(path); }} />
+            <VideoPicker size="lg" variant="primary" icon={<FolderSearch />} disabled={isLocked} onPick={inspect}>
+              {t.create.browse}
+            </VideoPicker>
           </Box>
-          <Form onSubmit={(e) => { e.preventDefault(); void inspect(file); }}>
-            <Box className="flex flex-col gap-3 md:flex-row md:items-end">
-              <Box className="min-w-0 flex-1">
-                <Input label={t.create.or} value={file} onChange={choose} placeholder="D:\video\ep01.mkv" disabled={isLocked} />
-              </Box>
-              <Button type="submit" variant="outline" disabled={isLocked || !file.trim()}>{t.create.analyse}</Button>
-            </Box>
-          </Form>
         </Box>
         <Paragraph size="sm">{t.home.privacyNote}</Paragraph>
       </StepCard>

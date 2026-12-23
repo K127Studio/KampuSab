@@ -25,7 +25,7 @@ export function StopButton({ id }: { id: string }) {
 
   return (
     <>
-      <Button variant="danger" icon={<Square fill="currentColor" />} disabled={isStopping} onClick={stop}>
+      <Button variant="outline" icon={<Square fill="currentColor" />} disabled={isStopping} onClick={stop}>
         {isStopping ? t.review.stopping : t.review.stop}
       </Button>
       <FormErrorDialog error={errorText(t, error)} onClose={() => setError(undefined)}

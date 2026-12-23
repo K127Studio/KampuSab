@@ -17,7 +17,7 @@ const translator: Translator = {
 const home = process.cwd();
 const dir = mkdtempSync(path.join(tmpdir(), "kampusab-projects-"));
 const project: Project = {
-  id: ID, name: "a.mkv", input: "a.mkv", track: 0, sourceLanguage: "eng", sourceAss: "", skipped: 0,
+  id: ID, name: "a.mkv", track: 0, sourceLanguage: "eng", sourceAss: "", skipped: 0,
   glossary: {}, isTest: false, status: "failed", createdAt: "2026-12-23T00:00:00Z", exports: [],
   lines: Array.from({ length: 60 }, (_, id) => ({
     id, text: `Line number ${id}.`, start: "0:00:00.00", end: "0:00:01.00", isReviewed: false,

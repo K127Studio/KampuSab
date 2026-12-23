@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import { Box, Card, CardContent, Heading, Paragraph } from "@dem-ui/core";
 
 export const TINTS = {
-  sun: "bg-(--ks-sun) [--ks-chip:var(--ks-sun-chip)]",
-  mint: "bg-(--ks-mint) [--ks-chip:var(--ks-mint-chip)]",
-  sky: "bg-(--ks-sky) [--ks-chip:var(--ks-sky-chip)]",
-  coral: "bg-(--ks-coral) [--ks-chip:var(--ks-coral-chip)]",
+  sun: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-sun)] [--ks-chip:var(--ks-sun-chip)]",
+  mint: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-mint)] [--ks-chip:var(--ks-mint-chip)]",
+  sky: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-sky)] [--ks-chip:var(--ks-sky-chip)]",
+  coral: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-coral)] [--ks-chip:var(--ks-coral-chip)]",
+  honey: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-honey)] [--ks-chip:var(--ks-honey-chip)]",
+  plain: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-plain)] [--ks-chip:var(--ks-sun-chip)]",
+  leaf: "ks-tint bg-(--ks-tint) [--ks-tint:var(--ks-leaf)] [--ks-chip:var(--ks-leaf-chip)]",
 };
 
 /** The round icon or number of a tinted card. Its colour is always light, so its ink is always dark. */

@@ -10,7 +10,7 @@ export default async function TermsPage() {
     <Article className="flex flex-col gap-6">
       <Box>
         <Heading level={1}>{t.title}</Heading>
-        <Paragraph size="lg" isMuted className="mt-2">{t.intro}</Paragraph>
+        <Paragraph size="lg" isMuted className="mt-2 ps-1">{t.intro}</Paragraph>
       </Box>
       <Card>
         <CardContent className="flex flex-col gap-6">

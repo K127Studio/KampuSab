@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, openAsBlob, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseAss } from "../src/core/ass";
 import { bundledFont } from "../src/core/font";
-import { probe } from "../src/core/media";
+import { addKhmerTrack, readSubtitles, subtitleTracks } from "../src/core/matroska";
 import { translateMkv } from "../src/core/pipeline";
 import { FakeTranslator } from "../src/core/translator";
 
@@ -35,8 +35,17 @@ const ffmpeg = (...args: string[]) =>
   execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { encoding: "utf8" });
 const hash = (file: string, stream: string) =>
   ffmpeg("-i", file, "-map", stream, "-c", "copy", "-f", "streamhash", "-");
-const translate = (input: string, output: string) =>
-  translateMkv({ input, output, translator: new FakeTranslator(), font: bundledFont() });
+const FONT = { name: "NotoSansKhmer-Regular.ttf", family: "Noto Sans Khmer", data: readFileSync(bundledFont().file) };
+const save = async (video: Blob, output: string) => writeFileSync(output, new Uint8Array(await video.arrayBuffer()));
+async function translate(input: string, output: string) {
+  const { video, ...result } = await translateMkv(await openAsBlob(input), { translator: new FakeTranslator(), font: FONT });
+  await save(video, output);
+  return result;
+}
+/** One "a|b|c" row for each stream. */
+const show = (file: string, streams: string, entries: string) =>
+  execFileSync("ffprobe", ["-v", "error", "-select_streams", streams, "-show_entries", entries, "-of", "csv=p=0:s=|", file],
+    { encoding: "utf8" }).trim().split(/\s*\n/);
 
 beforeAll(() => {
   dir = mkdtempSync(path.join(tmpdir(), "kampusab-test-"));
@@ -56,19 +65,12 @@ describe("mkv pipeline", () => {
     const result = await translate(at("ass.mkv"), at("ass.khm.mkv"));
     expect(result).toEqual({ track: 0, sourceLanguage: "eng", translated: 2, skipped: 1 });
 
-    const info = await probe(at("ass.khm.mkv"));
-    expect(info.subtitles.map((s) => s.language)).toEqual(["eng", "khm"]);
-    expect(info.attachments).toBe(1);
-    const attached = execFileSync("ffprobe", ["-v", "error", "-select_streams", "t",
-      "-show_entries", "stream_tags=filename", "-of", "csv=p=0", at("ass.khm.mkv")], { encoding: "utf8" });
-    expect(attached.trim()).toBe("NotoSansKhmer-Regular.ttf");
+    expect((await subtitleTracks(await openAsBlob(at("ass.khm.mkv")))).map((t) => t.language)).toEqual(["eng", "khm"]);
+    expect(show(at("ass.khm.mkv"), "t", "stream_tags=filename")).toEqual(["NotoSansKhmer-Regular.ttf"]);
     for (const stream of ["0:v", "0:a", "0:s:0"])
       expect(hash(at("ass.khm.mkv"), stream)).toBe(hash(at("ass.mkv"), stream));
 
-    const defaults = execFileSync("ffprobe", ["-v", "error", "-select_streams", "s",
-      "-show_entries", "stream_disposition=default", "-of", "csv=p=0", at("ass.khm.mkv")],
-      { encoding: "utf8" });
-    expect(defaults.trim().split(/\s+/)).toEqual(["0", "1"]);
+    expect(show(at("ass.khm.mkv"), "s", "stream_disposition=default")).toEqual(["0", "1"]);
 
     ffmpeg("-i", at("ass.khm.mkv"), "-map", "0:s:1", "-c", "copy", at("out.ass"));
     const before = parseAss(ASS).events;
@@ -82,13 +84,50 @@ describe("mkv pipeline", () => {
   it("handles SRT without a language tag", async () => {
     const result = await translate(at("srt.mkv"), at("srt.khm.mkv"));
     expect(result).toMatchObject({ sourceLanguage: "eng", translated: 1 });
-    expect((await probe(at("srt.khm.mkv"))).subtitles[1].codec).toBe("ass");
+    expect((await subtitleTracks(await openAsBlob(at("srt.khm.mkv"))))[1].codec).toBe("ass");
   });
 
-  it("refuses to overwrite an existing file", async () => {
-    writeFileSync(at("taken.mkv"), "keep me");
-    await expect(translate(at("ass.mkv"), at("taken.mkv"))).rejects.toThrow(/already exists/);
-    expect(readFileSync(at("taken.mkv"), "utf8")).toBe("keep me");
-    expect(existsSync(at("taken.mkv.partial"))).toBe(false);
+  it("reads every line exactly as FFmpeg does, in any text format", async () => {
+    writeFileSync(at("in.vtt"), "WEBVTT\n\n00:01.000 --> 00:02.500\nTom &amp; <b>Ann</b>\n");
+    ffmpeg("-i", at("ass.mkv"), "-i", at("in.vtt"), "-map", "0:v", "-map", "1", "-c", "copy", at("vtt.mkv"));
+    for (const name of ["ass", "srt", "vtt"]) {
+      ffmpeg("-i", at(`${name}.mkv`), "-map", "0:s:0", "-c:s", "ass", at(`${name}.ref.ass`));
+      const lines = (source: string) =>
+        parseAss(source).events.map(({ start, end, style, speaker, text }) => ({ start, end, style, speaker, text }));
+      const own = await readSubtitles(await openAsBlob(at(`${name}.mkv`)), 0);
+      expect(lines(own)).toEqual(lines(readFileSync(at(`${name}.ref.ass`), "utf8")));
+    }
+  });
+
+  it("handles files written as they were recorded, without sizes or index", async () => {
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", at("ass.mkv"), "-map", "0", "-c", "copy", "-live", "1", at("live.mkv")]);
+    await translate(at("live.mkv"), at("live.khm.mkv"));
+    for (const stream of ["0:v", "0:a", "0:s:0"])
+      expect(hash(at("live.khm.mkv"), stream)).toBe(hash(at("live.mkv"), stream));
+  });
+
+  it("keeps the index right, and puts each line next to its moment of the video", async () => {
+    const order = execFileSync("ffprobe", ["-v", "error", "-show_entries", "packet=pts_time", "-of", "csv=p=0",
+      at("ass.khm.mkv")], { encoding: "utf8" }).trim().split(/\s+/).map(parseFloat);
+    expect(Math.max(...order.map((time, i) => Math.max(...order.slice(0, i + 1)) - time))).toBeLessThan(1);
+    const from = (file: string) => ffmpeg("-ss", "3", "-i", file, "-map", "0:v", "-frames:v", "1", "-f", "framemd5", "-");
+    expect(from(at("ass.khm.mkv"))).toBe(from(at("ass.mkv")));
+  });
+
+  it("keeps lines after the end of the video, and can add a track twice", async () => {
+    const content = ASS.replace("0:00:03.00,0:00:04.00", "0:01:03.00,0:01:04.00");
+    const track = { content, title: "Khmer", font: FONT };
+    const once = await addKhmerTrack(await openAsBlob(at("ass.mkv")), track);
+    const twice = await addKhmerTrack(once, track);
+    await save(twice, at("twice.mkv"));
+    expect(show(at("twice.mkv"), "s", "stream_disposition=default")).toEqual(["0", "0", "1"]);
+    expect(parseAss(await readSubtitles(twice, 2)).events.map((e) => e.start)).toEqual(["0:00:00.50", "0:00:02.00", "0:01:03.00"]);
+    expect(hash(at("twice.mkv"), "0:v")).toBe(hash(at("ass.mkv"), "0:v"));
+  });
+
+  it("refuses what is not a whole MKV", async () => {
+    const whole = await openAsBlob(at("ass.mkv"));
+    await expect(subtitleTracks(new Blob(["not a video at all"]))).rejects.toThrow();
+    await expect(readSubtitles(whole.slice(0, whole.size / 2), 0)).rejects.toThrow("badVideo");
   });
 });

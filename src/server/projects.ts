@@ -1,14 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { access, mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { subtitleFont } from "@/core/font";
 import { linesToShow, recheckLines } from "@/core/doubts";
 import { stoppable } from "@/core/stoppable";
-import {
-  composeAss, findTrack, outputPath, prepareAss, readTrack, toLines, writeKhmerMkv,
-} from "@/core/pipeline";
+import { composeAss, outputName, prepareAss, toLines } from "@/core/pipeline";
 import { FakeTranslator, findProblem, translateLines, type Translator } from "@/core/translator";
+import type { NewVideo } from "./actions";
 import { takeTurn } from "./usage";
 import type { Project, ProjectSummary } from "@/lib/project";
 import { SESSION_DAYS } from "@/lib/session";
@@ -93,7 +92,7 @@ async function projectIds(): Promise<string[]> {
   return names.filter((n) => /^[a-f0-9]{12}\.json$/.test(n)).map((n) => n.slice(0, -5));
 }
 
-/** Deletes the projects nobody opened for as long as a session lasts. Videos are not touched. */
+/** Deletes the projects nobody opened for as long as a session lasts. */
 export async function deleteExpired(now = Date.now()) {
   const oldest = now - SESSION_DAYS * 24 * 60 * 60 * 1000;
   for (const id of await projectIds()) {
@@ -109,11 +108,14 @@ export async function listProjects(owner: string): Promise<ProjectSummary[]> {
   const projects = await Promise.all((await projectIds()).map((id) => getOwnProject(id, owner)));
   return projects
     .filter((p) => p !== undefined)
-    .map(({ id, name, status, createdAt, sourceLanguage, isTest, lines }) => ({
+    .map(({ id, name, status, createdAt, sourceLanguage, isTest, lines, error, exports, autoExport }) => ({
       id, name, status, createdAt, sourceLanguage, isTest,
       total: lines.length,
       done: lines.filter((l) => l.translated !== undefined).length,
       reviewed: lines.filter((l) => l.isReviewed).length,
+      error,
+      isExported: exports.length > 0,
+      wantsReview: autoExport === false,
     }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -126,21 +128,18 @@ export interface Access {
 
 export async function createProject(
   owner: string, { translator, isShared }: Access,
-  input: string, trackIndex: number, glossary: Record<string, string>, autoExport: boolean,
+  { name, size, track, language, subtitles, glossary, autoExport }: NewVideo,
 ): Promise<string> {
   await deleteExpired();
-  const track = await findTrack(input, trackIndex);
-  const sourceAss = await readTrack(input, track);
-  const ass = prepareAss(sourceAss, track.language);
+  const ass = prepareAss(subtitles, language);
   await subtitleFont(); // A wrong font link shows now, not when the translation is over.
   if (isShared) await takeTurn(owner); // Last, so that a video that cannot be used does not cost a turn.
   const id = randomBytes(6).toString("hex");
   await queued(id, () =>
     write({
-      id, owner, tookTurn: isShared, input, glossary, autoExport, sourceAss,
-      name: path.basename(input),
-      track: track.index,
-      trackLanguage: track.language,
+      id, owner, tookTurn: isShared, name, size, track, glossary, autoExport,
+      sourceAss: subtitles,
+      trackLanguage: language,
       sourceLanguage: ass.sourceLanguage,
       skipped: ass.skipped,
       skipsRomaji: true,
@@ -232,7 +231,6 @@ async function translate(project: Project, given: Translator, signal: AbortSigna
     );
     await recheck(id, asked);
     if (signal.aborted) throw new Error("stopped");
-    if (project.autoExport) await writeExport(await queued(id, () => read(id)));
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   }
@@ -276,35 +274,32 @@ export async function saveLine(id: string, lineId: number, text: string) {
   });
 }
 
-async function freeName(input: string, isTest: boolean): Promise<string> {
-  for (let copy = 1; ; copy++) {
-    const file = outputPath(input, { isTest, copy });
-    if (!(await access(file).then(() => true, () => false))) return file;
-  }
-}
-
-/** Writes a new MKV next to the original, never over an existing file. */
-export async function exportProject(id: string): Promise<string> {
+/** The finished track and its font. The visitor's browser adds them to the video. */
+export async function khmerTrack(id: string) {
   const project = await queued(id, () => read(id));
   if (project.status !== "ready") throw new Error("notReady");
-  return writeExport(project);
-}
-
-async function writeExport(project: Project): Promise<string> {
   const font = await subtitleFont();
   const content = composeAss(
     prepareAss(project.sourceAss, project.trackLanguage, project.skipsRomaji ?? false),
     new Map(project.lines.map((l) => [l.id, l.translated!])),
     font.family,
   );
-  const output = await freeName(project.input, project.isTest);
-  const title = project.isTest ? "Khmer (TEST, not a translation)" : "Khmer";
-  await writeKhmerMkv({ input: project.input, output, content, font, title });
-  await update(project.id, (p) => p.exports.push({ file: output, at: new Date().toISOString() }));
-  return output;
+  return {
+    content,
+    title: project.isTest ? "Khmer (TEST, not a translation)" : "Khmer",
+    font: { name: path.basename(font.file), data: new Uint8Array(await readFile(font.file)) },
+  };
 }
 
-/** Forgets the project. Videos on disk are not touched. */
+/** Notes that the browser has saved the new video, and gives its name. */
+export async function recordExport(id: string): Promise<string> {
+  const { name, isTest } = await queued(id, () => read(id));
+  const file = outputName(name, { isTest });
+  await update(id, (p) => p.exports.push({ file, at: new Date().toISOString() }));
+  return file;
+}
+
+/** Forgets the project. */
 export async function deleteProject(id: string) {
   if (running.has(id)) throw new Error("running");
   await queued(id, () => rm(fileOf(id), { force: true }));

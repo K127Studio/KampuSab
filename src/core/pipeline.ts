@@ -1,22 +1,16 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { type AssEvent, type AssFile, isTranslatable, parseAss, rewriteAss } from "./ass";
 import { recheckLines } from "./doubts";
-import type { KhmerFont } from "./font";
 import { layoutKhmer } from "./khmer";
 import { detectLanguage } from "./language";
-import { addKhmerTrack, chooseTrack, extractAss, probe, type SubtitleTrack } from "./media";
+import { addKhmerTrack, chooseTrack, readSubtitles, subtitleTracks, type SubtitleTrack } from "./matroska";
 import { dropFontOverrides, protect, type ProtectedText, restore } from "./tags";
 import { romajiStyles } from "./romaji";
 import { linkLines } from "./sentences";
 import { type CastMember, type Line, translateLines, type Translator } from "./translator";
 
 export interface PipelineOptions {
-  input: string;
-  output: string;
   translator: Translator;
-  font: KhmerFont;
+  font: { name: string; family: string; data: Uint8Array };
   track?: number;
   title?: string;
   glossary?: Record<string, string>;
@@ -24,6 +18,7 @@ export interface PipelineOptions {
 }
 
 export interface PipelineResult {
+  video: Blob;
   track: number;
   sourceLanguage: string;
   translated: number;
@@ -87,41 +82,9 @@ export function composeAss(ass: PreparedAss, translated: Map<number, string>, fo
   return rewriteAss(ass.file, result, font);
 }
 
-/** The subtitle track as ASS text. */
-export async function readTrack(input: string, track: SubtitleTrack): Promise<string> {
-  return inWorkDir(async (dir) => {
-    const file = path.join(dir, "source.ass");
-    await extractAss(input, track, file);
-    return readFile(file, "utf8");
-  });
-}
-
-export async function writeKhmerMkv(options: {
-  input: string;
-  output: string;
-  content: string;
-  font: KhmerFont;
-  title: string;
-}) {
-  await inWorkDir(async (dir) => {
-    const subtitles = path.join(dir, "khmer.ass");
-    await writeFile(subtitles, options.content, "utf8");
-    await addKhmerTrack({ ...options, subtitles, font: options.font.file });
-  });
-}
-
-async function inWorkDir<T>(task: (dir: string) => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(path.join(tmpdir(), "kampusab-"));
-  try {
-    return await task(dir);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-}
-
 /** The track asked for, or the best one. */
-export async function findTrack(input: string, index?: number): Promise<SubtitleTrack> {
-  const { subtitles } = await probe(input);
+export async function findTrack(file: Blob, index?: number): Promise<SubtitleTrack> {
+  const subtitles = await subtitleTracks(file);
   const track = index === undefined ? chooseTrack(subtitles) : subtitles[index];
   if (!track) throw new Error(`Subtitle track ${index} does not exist`);
   if (!track.isText) throw new Error(`Track ${track.index} (${track.codec}) is not text`);
@@ -129,10 +92,10 @@ export async function findTrack(input: string, index?: number): Promise<Subtitle
 }
 
 /** The whole job in one go, without review. */
-export async function translateMkv(options: PipelineOptions): Promise<PipelineResult> {
-  const { input, output, font, title = "Khmer" } = options;
-  const track = await findTrack(input, options.track);
-  const ass = prepareAss(await readTrack(input, track), track.language);
+export async function translateMkv(file: Blob, options: PipelineOptions): Promise<PipelineResult> {
+  const { font, title = "Khmer" } = options;
+  const track = await findTrack(file, options.track);
+  const ass = prepareAss(await readSubtitles(file, track.index), track.language);
   const { sourceLanguage } = ass;
   const { glossary } = options;
   const lines = toLines(ass);
@@ -149,8 +112,8 @@ export async function translateMkv(options: PipelineOptions): Promise<PipelineRe
   });
   const corrected = await recheckLines(rated, options.translator, { sourceLanguage, glossary, cast });
   const texts = new Map(rated.map((l) => [l.id, corrected.get(l.id)?.text ?? l.translated]));
-  await writeKhmerMkv({ input, output, font, title, content: composeAss(ass, texts, font.family) });
   return {
+    video: await addKhmerTrack(file, { font, title, content: composeAss(ass, texts, font.family) }),
     track: track.index,
     sourceLanguage: ass.sourceLanguage,
     translated: ass.events.length,
@@ -158,9 +121,7 @@ export async function translateMkv(options: PipelineOptions): Promise<PipelineRe
   };
 }
 
-/** Where the new video goes: next to the original, with the KampuSab tag at the end of its name. */
-export function outputPath(input: string, { isTest = false, copy = 1 } = {}): string {
-  const { dir, name } = path.parse(input);
-  const tag = isTest ? "[KampuSab TEST]" : "[KampuSab Kh subbed]";
-  return path.join(/* turbopackIgnore: true */ dir, `${name}${copy > 1 ? ` (${copy})` : ""} ${tag}.mkv`);
+/** The name of the new video: the original's, with the KampuSab tag at the end. */
+export function outputName(name: string, { isTest = false } = {}): string {
+  return `${name.replace(/\.mkv$/i, "")} ${isTest ? "[KampuSab TEST]" : "[KampuSab Kh subbed]"}.mkv`;
 }

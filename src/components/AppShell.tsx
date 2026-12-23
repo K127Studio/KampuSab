@@ -61,8 +61,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         ),
       }}
     >
-      <Box className="mx-auto max-w-6xl">
-        {children}
+      <Box className="ks-page min-h-full px-4 pt-4 md:px-8 md:pt-8">
+        <Box className="mx-auto max-w-6xl">
+          {children}
+        </Box>
       </Box>
     </AdminShell>
   );

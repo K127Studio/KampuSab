@@ -1,28 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Badge, Box, Button, Card, CardContent, Code, DataTable, DescriptionList, FormErrorDialog,
   FormNote, List, Modal, ModalBody, ModalFooter, ModalHeader, Pagination, Paragraph, Progress, SavingOverlay,
-  SearchSortFilter, Spacer, TabHeading, Tabs, TabsContent, TabsList, TabsTrigger, Text, Time,
+  Link, SearchSortFilter, Spacer, TabHeading, Tabs, TabsContent, TabsList, TabsTrigger, Text, Time,
   type FilterValues,
 } from "@dem-ui/core";
-import { Download, PencilLine, Play } from "lucide-react";
+import { ArrowLeft, Download, FolderSearch, PencilLine, Play } from "lucide-react";
 import { visibleLength } from "@/core/khmer";
+import { addKhmerTrack } from "@/core/matroska";
 import { useI18n } from "@/i18n/client";
 import { errorText, languageName } from "@/i18n/messages";
 import {
-  STATUS_VARIANT, formatDate, seconds, type ProjectLine, type ProjectView,
+  formatDate, seconds, shownStatus, type ProjectLine, type ProjectView,
 } from "@/lib/project";
-import { exportProject, resumeProject, saveLine } from "@/server/actions";
+import { download, findVideo, forgetOriginal, isUnreadable, rememberVideo } from "@/lib/video";
+import { khmerTrack, recordExport, resumeProject, saveLine } from "@/server/actions";
 import { AutoRefresh } from "./AutoRefresh";
 import { LineEditor } from "./LineEditor";
 import { Mascot } from "./Mascot";
+import { TINTS } from "./StepCard";
 import { StopButton } from "./StopButton";
 import { TranslationOverlay } from "./TranslationOverlay";
+import { VideoPicker } from "./VideoPicker";
 
 const PER_PAGE = 20;
+/** Columns a phone has no room for; the line's own dialog shows both. */
+const ON_WIDE = "hidden sm:table-cell";
 /** Characters per second above which a line is hard to read. Indicative for Khmer. */
 export const FAST = 20;
 
@@ -44,7 +50,9 @@ export function Review({ project }: { project: ProjectView }) {
   const [isExporting, setIsExporting] = useState(false);
   const [exported, setExported] = useState<string>();
   const [isOverlayHidden, setIsOverlayHidden] = useState(false);
-  const [tab, setTab] = useState(project.autoExport ? "result" : "lines");
+  const [tab, setTab] = useState(
+    project.status === "ready" && project.autoExport === false && !project.exports.length ? "lines" : "result",
+  );
   const isTranslating = project.status === "translating";
   const [wasTranslating, setWasTranslating] = useState(isTranslating);
   const [justFinished, setJustFinished] = useState(false);
@@ -76,7 +84,9 @@ export function Review({ project }: { project: ProjectView }) {
   /** Older projects have no ratings, so nothing can be said about their doubts. */
   const isRated = lines.some((l) => l.confidence !== undefined);
   const isReady = project.status === "ready";
-  const lastExport = exported ?? project.exports.at(-1)?.file;
+  const status = shownStatus(project);
+  // Projects of older versions kept the whole path.
+  const lastExport = exported ?? project.exports.at(-1)?.file.split(/[\\/]/).pop();
   const review = () => { setTab("lines"); setExported(undefined); setJustFinished(false); };
 
   async function save(text: string): Promise<string | undefined> {
@@ -84,14 +94,59 @@ export function Review({ project }: { project: ProjectView }) {
     if (!result.ok) return result.error;
     setEdits((e) => ({ ...e, [openId!]: text.trim() }));
   }
-  async function runExport() {
+  const isSameVideo = (file: File) =>
+    file.name === project.name && (project.size === undefined || file.size === project.size);
+  /** Adds the Khmer track here, in the browser, and saves the new video on this device. */
+  async function runExport(file: File) {
+    setJustFinished(false);
+    if (!isSameVideo(file)) return setError("otherVideo");
     setIsExporting(true);
-    const result = await exportProject(project.id);
+    try {
+      const track = await khmerTrack(project.id);
+      if (!track.ok) throw new Error(track.error);
+      const video = await addKhmerTrack(file, track.data);
+      const saved = await recordExport(project.id);
+      if (!saved.ok) throw new Error(saved.error);
+      download(video, saved.data);
+      setExported(saved.data);
+      router.refresh();
+    } catch (e) {
+      if (isUnreadable(e)) {
+        forgetOriginal(project.id);
+        setChosen((await findVideo(project.id)) ?? null);
+      }
+      setError(isUnreadable(e) ? "unreadable" : e instanceof Error ? e.message : String(e));
+    }
     setIsExporting(false);
-    if (!result.ok) return setError(result.error);
-    setExported(result.data);
-    router.refresh();
   }
+  /** The video chosen at the start: undefined while this browser looks for it, null when it has no copy. */
+  const [chosen, setChosen] = useState<File | null>();
+  useEffect(() => {
+    let isHere = true;
+    void findVideo(project.id).then((file) => { if (isHere) setChosen(file ?? null); });
+    return () => { isHere = false; };
+  }, [project.id]);
+  const mustSave = isReady && project.autoExport !== false && !project.exports.length;
+  const hasStarted = useRef(false);
+  useEffect(() => {
+    if (!mustSave || !chosen || hasStarted.current) return;
+    hasStarted.current = true;
+    void runExport(chosen);
+  });
+  function chooseAgain(file: File) {
+    if (isSameVideo(file)) {
+      setChosen(file);
+      void rememberVideo(project.id, file);
+    }
+    void runExport(file);
+  }
+  const exportButton = chosen === null
+    ? <VideoPicker variant="success" icon={<FolderSearch />} onPick={chooseAgain}>{t.review.chooseVideo}</VideoPicker>
+    : (
+      <Button variant="success" icon={<Download />} disabled={!chosen} onClick={() => chosen && runExport(chosen)}>
+        {t.review.export}
+      </Button>
+    );
   async function resume() {
     const result = await resumeProject(project.id);
     if (!result.ok) setError(result.error);
@@ -101,9 +156,12 @@ export function Review({ project }: { project: ProjectView }) {
   return (
     <>
       <AutoRefresh isActive={project.status === "translating"} />
+      <Link href="/projects" underline="hover" className="mb-4 inline-flex items-center gap-2 font-bold">
+        <ArrowLeft aria-hidden className="size-4" />{t.review.back}
+      </Link>
       <TabHeading
         title={<Text className="wrap-anywhere">{project.name}</Text>}
-        subtitle={<>{t.review.direction(languageName(t, project.sourceLanguage))} <Badge size="sm" variant={STATUS_VARIANT[project.status]}>{t.status[project.status]}</Badge></>}
+        subtitle={<>{t.review.direction(languageName(t, project.sourceLanguage))} <Badge size="sm" variant={status.variant}>{t.status[status.name]}</Badge></>}
       >
         {isTranslating && isOverlayHidden && (
           // Stretched: a button with an icon is taller than one without.
@@ -113,7 +171,7 @@ export function Review({ project }: { project: ProjectView }) {
           </Box>
         )}
         {project.status === "failed" && <Button icon={<Play />} onClick={resume}>{t.review.resume}</Button>}
-        {isReady && <Button variant="success" icon={<Download />} onClick={runExport}>{t.review.export}</Button>}
+        {isReady && exportButton}
       </TabHeading>
 
       {project.isTest && (
@@ -135,24 +193,25 @@ export function Review({ project }: { project: ProjectView }) {
       <Spacer height="xs" />
 
       <Tabs value={tab} onValueChange={setTab} variant="pills">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="result">{t.review.result}</TabsTrigger>
           <TabsTrigger value="lines">{t.review.optional}{doubtful > 0 && <Badge size="sm" variant="warning" className="ml-2">{doubtful}</Badge>}</TabsTrigger>
           <TabsTrigger value="details">{t.review.details}</TabsTrigger>
         </TabsList>
         <TabsContent value="result" className="pt-5">
-          <Card variant="outline">
+          <Card variant="outline" className={lastExport ? TINTS.mint : undefined}>
             <CardContent className="flex flex-col items-start gap-4">
               {lastExport ? (
                 <>
                   <Paragraph>{t.review.doneText}</Paragraph>
-                  <Code className="break-all">{lastExport}</Code>
+                  <Code className="bg-surface break-all">{lastExport}</Code>
                   {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
                   {reviewed > 0 && <Paragraph size="sm" isMuted>{t.review.exportAgain}</Paragraph>}
                 </>
               ) : (
                 <Paragraph>{isReady ? t.review.notExported : t.review.notFinished}</Paragraph>
               )}
+              {isReady && chosen === null && <Paragraph size="sm" isMuted>{t.review.chooseAgain(project.name)}</Paragraph>}
             </CardContent>
           </Card>
         </TabsContent>
@@ -176,14 +235,22 @@ export function Review({ project }: { project: ProjectView }) {
             keyExtractor={(l) => String(l.id)}
             onRowClick={isReady ? (l) => setOpenId(l.id) : undefined}
             columns={[
-              { key: "start", header: t.review.time, render: (l) => <Time isMono size="xs">{l.start}</Time> },
+              { key: "start", header: t.review.time, className: ON_WIDE, render: (l) => <Time isMono size="xs">{l.start}</Time> },
               { key: "text", header: t.review.original, render: (l) => (
                 <>{l.speaker && <Badge size="sm">{l.speaker}</Badge>} {plain(l.text)}</>
               ) },
-              { key: "translated", header: t.languages.khm, render: (l) => <Text lang="km">{plain(l.translated ?? "…")}</Text> },
-              { key: "speed", header: t.review.speed, align: "right", render: (l) => {
+              { key: "translated", header: t.languages.khm, render: (l) => {
+                const text = <Text lang="km">{plain(l.translated ?? "…")}</Text>;
+                // The whole row answers a click, this button's too; the keyboard needs the button.
+                return isReady ? (
+                  <Box as="button" className="relative cursor-pointer rounded-sm text-left outline-offset-4 outline-focus focus-visible:outline-2">
+                    <Text className="sr-only">{t.editor.open(l.id + 1)}</Text>{text}
+                  </Box>
+                ) : text;
+              } },
+              { key: "speed", header: t.review.speed, align: "right", className: ON_WIDE, render: (l) => {
                 const speed = readingSpeed(l);
-                return speed > FAST ? <Badge size="sm" variant="danger">{speed}</Badge> : speed;
+                return speed > FAST ? <Badge size="sm" variant="warning">{speed}</Badge> : speed;
               } },
               { key: "state", header: t.review.state, render: (l) => (
                 <Badge size="sm" variant={l.isReviewed ? "success" : l.isDoubtful ? "warning" : "neutral"}>
@@ -192,21 +259,21 @@ export function Review({ project }: { project: ProjectView }) {
               ) },
             ]}
           />
-          <Pagination page={current} onPageChange={setPage} pageCount={pageCount} />
+          <Pagination page={current} onPageChange={setPage} pageCount={pageCount} hideOnSinglePage />
         </TabsContent>
         <TabsContent value="details" className="pt-5">
           <Card variant="outline">
             <CardContent>
               <DescriptionList
                 items={[
-                  { term: t.review.file, description: <Code className="break-all">{project.input}</Code> },
+                  { term: t.review.file, description: <Code className="break-all">{project.name}</Code> },
                   { term: t.review.track, description: `${project.track} · ${languageName(t, project.sourceLanguage)}` },
                   { term: t.review.lines, description: t.review.lineCount(lines.length, project.skipped) },
                   { term: t.review.created, description: <Time dateTime={project.createdAt}>{formatDate(project.createdAt)}</Time> },
                   { term: t.review.model, description: project.isTest ? t.review.testModel : (project.models ?? []).join(", ") || "…" },
                   { term: t.review.glossary, description: Object.entries(project.glossary).map(([a, b]) => `${a} = ${b}`).join(", ") || t.review.emptyGlossary },
                   { term: t.review.exports, description: project.exports.length
-                    ? <List items={project.exports.map((e) => <Code key={e.file} className="break-all">{e.file}</Code>)} />
+                    ? <List items={project.exports.map((e) => <Code key={e.at} className="break-all">{e.file.split(/[\\/]/).pop()}</Code>)} />
                     : t.review.noExports },
                 ]}
               />
@@ -235,15 +302,12 @@ export function Review({ project }: { project: ProjectView }) {
           <Box className="ks-jump mt-10"><Mascot pose="happy" className="h-48 w-auto" /></Box>
           <Paragraph>{lastExport ? t.review.doneText : t.review.notExported}</Paragraph>
           {lastExport && <Code className="break-all">{lastExport}</Code>}
+          {!lastExport && chosen === null && <Paragraph size="sm" isMuted className="wrap-anywhere">{t.review.chooseAgain(project.name)}</Paragraph>}
           {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
         </ModalBody>
         <ModalFooter>
           <Button variant="outline" icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>
-          {!lastExport && (
-            <Button variant="success" icon={<Download />} onClick={() => { setJustFinished(false); void runExport(); }}>
-              {t.review.export}
-            </Button>
-          )}
+          {!lastExport && exportButton}
         </ModalFooter>
       </Modal>
     </>

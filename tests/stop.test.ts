@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { stoppable } from "../src/core/stoppable";
 import { FakeTranslator, type Line, translateLines, type Translator } from "../src/core/translator";
+import { shownStatus } from "../src/lib/project";
 
 const LINES: Line[] = Array.from({ length: 6 }, (_, id) => ({ id, text: `Line number ${id}.` }));
 
@@ -37,5 +38,13 @@ describe("stopping a translation", () => {
       translateLines(LINES, stoppable(translator, controller.signal), { sourceLanguage: "eng" }),
     ).rejects.toThrow("stopped");
     expect(calls).toBe(0);
+  });
+});
+
+describe("the status people see", () => {
+  it("sets a stop they asked for apart from a failure", () => {
+    expect(shownStatus({ status: "failed", error: "stopped" })).toEqual({ name: "stopped", variant: "neutral" });
+    expect(shownStatus({ status: "failed", error: "quota" })).toEqual({ name: "failed", variant: "danger" });
+    expect(shownStatus({ status: "ready" }).name).toBe("ready");
   });
 });

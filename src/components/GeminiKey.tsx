@@ -64,7 +64,7 @@ function FreePanel({ left, total }: FreeVideos) {
     <Box className={`${PANEL} flex flex-col items-start gap-3`}>
       <Box className="flex w-full flex-wrap items-center justify-between gap-2">
         <Heading level={3} size="md">{t.key.free}</Heading>
-        <Badge variant={left === 0 ? "danger" : "success"}>{left === 0 ? t.key.usedUp : t.key.inUse}</Badge>
+        <Badge variant={left === 0 ? "warning" : "success"}>{left === 0 ? t.key.usedUp : t.key.inUse}</Badge>
       </Box>
       {isLimited ? (
         <>

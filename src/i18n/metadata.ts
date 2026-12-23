@@ -18,11 +18,11 @@ const en = {
   },
   projects: {
     title: "Your Khmer Subtitle Projects · KampuSab",
-    description: "Your KampuSab projects: follow each Khmer subtitle translation, review the lines and export the new MKV.",
+    description: "Your KampuSab projects: follow each Khmer subtitle translation, review the lines and save the video with both subtitles.",
   },
   review: {
     title: "Review Khmer Subtitles · KampuSab",
-    description: "Review and correct the Khmer subtitles of your video in KampuSab, then export the new MKV.",
+    description: "Review and correct the Khmer subtitles of your video in KampuSab, then save the video with both subtitles.",
   },
   terms: {
     title: "Terms of Use · KampuSab",
@@ -42,11 +42,11 @@ const km: typeof en = {
   },
   projects: {
     title: "គម្រោងអក្សររត់ខ្មែររបស់អ្នក · KampuSab",
-    description: "គម្រោងរបស់អ្នកក្នុង KampuSab៖ តាមដានការបកប្រែអក្សររត់ខ្មែរ ពិនិត្យឃ្លា និងនាំចេញ MKV ថ្មី។",
+    description: "គម្រោងរបស់អ្នកក្នុង KampuSab៖ តាមដានការបកប្រែអក្សររត់ខ្មែរ ពិនិត្យឃ្លា និងរក្សាទុកវីដេអូដែលមានអក្សររត់ទាំងពីរ។",
   },
   review: {
     title: "ពិនិត្យអក្សររត់ខ្មែរ · KampuSab",
-    description: "ពិនិត្យ និងកែអក្សររត់ខ្មែរនៃវីដេអូរបស់អ្នកក្នុង KampuSab រួចនាំចេញ MKV ថ្មី។",
+    description: "ពិនិត្យ និងកែអក្សររត់ខ្មែរនៃវីដេអូរបស់អ្នកក្នុង KampuSab រួចរក្សាទុកវីដេអូដែលមានអក្សររត់ទាំងពីរ។",
   },
   terms: {
     title: "លក្ខខណ្ឌប្រើប្រាស់ · KampuSab",

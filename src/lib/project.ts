@@ -21,8 +21,9 @@ export interface Project {
   owner?: string;
   /** It has cost its owner one of the daily videos translated with the site's key. */
   tookTurn?: boolean;
+  /** The file name of the video, and its size in bytes: to recognise it when it is chosen again. */
   name: string;
-  input: string;
+  size?: number;
   track: number;
   trackLanguage?: string;
   sourceLanguage: string;
@@ -37,7 +38,7 @@ export interface Project {
   isTest: boolean;
   /** Gemini models that translated it, in order of use. */
   models?: string[];
-  /** Review was not asked for: the MKV is written as soon as the translation ends. */
+  /** Review was not asked for: the page saves the MKV as soon as the translation ends. */
   autoExport?: boolean;
   /** The current or last translation run, and how many lines were already done when it began. */
   run?: { startedAt: string; done: number; isRechecking?: boolean };
@@ -55,9 +56,20 @@ export interface ProjectSummary
   total: number;
   done: number;
   reviewed: number;
+  error?: string;
+  /** The MKV exists already. */
+  isExported: boolean;
+  /** Its owner asked to review the lines before the export. */
+  wantsReview: boolean;
 }
 
-export const STATUS_VARIANT = { translating: "warning", ready: "success", failed: "danger" } as const;
+const STATUS_VARIANT = { translating: "warning", ready: "success", failed: "danger", stopped: "neutral" } as const;
+
+/** Stopped by its owner is not a failure: nothing went wrong, and it can be resumed. */
+export function shownStatus({ status, error }: { status: ProjectStatus; error?: string }) {
+  const name: keyof typeof STATUS_VARIANT = status === "failed" && error === "stopped" ? "stopped" : status;
+  return { name, variant: STATUS_VARIANT[name] };
+}
 
 /**
  * "23/12/2026, 20:10" in both languages: browsers may lack Khmer month names that the server has,

@@ -12,7 +12,7 @@
 /* One file for every weight: it is bold already, so browsers must not embolden it again. */
 @font-face {
   font-family: "Matcha Pro KH";
-  src: url("/fonts/MatchaProKH-Regular.ttf") format("truetype");
+  src: url("../../public/fonts/MatchaProKH-Regular.ttf") format("truetype");
   font-weight: 100 900;
   font-display: swap;
   unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC;
@@ -55,7 +55,14 @@
   --ks-mint-chip: var(--ui-surface);
   --ks-sky-chip: var(--ui-surface);
   --ks-coral-chip: var(--ui-surface);
+  --ks-honey: var(--ks-sky); /* sky by day, warm honey at night */
+  --ks-honey-chip: var(--ks-sky-chip);
+  --ks-plain: var(--ui-surface); /* cards without a colour of their own by day, petrol at night */
+  --ks-leaf: var(--ui-surface); /* the same by day, the green of the video step at night */
+  --ks-leaf-chip: var(--ui-accent);
+  --ks-mark: currentColor; /* numbers, bullets and quotation marks: ink by day, the colour of the chip at night */
   --ks-page: var(--ui-surface-muted);
+  --ks-crosses: #a9e2b6;
 
   --ks-error: #b3261e; /* the danger coral is a fill, too pale for text */
 
@@ -75,26 +82,97 @@
   --ui-button-transform: none;
 }
 
+/* The same mascot at night. One step of lightness between page, card and raised area, all of one green. */
 [data-theme~="neobrutalism"][data-mode="dark"] {
   color-scheme: dark;
-  --color-black: #0c1510;
-  --ui-background: #1b2a21;
-  --ui-surface: #2a3f32;
-  --ui-surface-muted: #355040;
-  --ui-foreground: #f6fff7;
-  --ui-foreground-muted: #cfe6d4;
-  --ui-focus: #fdec75;
-  /* Same lightness and strength for the four, so that none looks muddy or stands out. */
-  --ks-sun: oklch(0.42 0.075 305); /* a dark yellow is only brown: plum sets off the yellow chip */
-  --ks-mint: oklch(0.42 0.075 160);
-  --ks-sky: oklch(0.42 0.075 245);
-  --ks-coral: oklch(0.42 0.075 10);
-  --ks-sun-chip: #fdec75;
-  --ks-mint-chip: #b5eec0;
-  --ks-sky-chip: #b9defa;
-  --ks-coral-chip: #ffc3b8;
-  --ks-page: #212f28;
-  --ks-error: #ffb4a9;
+  --color-black: #040a07;
+  --ui-background: oklch(0.24 0.032 165);
+  --ui-surface: oklch(0.31 0.045 165);
+  --ui-surface-muted: oklch(0.38 0.055 163);
+  --ui-foreground: #f4fbf3;
+  --ui-foreground-muted: #b9d3c1;
+  --ui-focus: #fde56b;
+  --ui-overlay: rgb(3 9 6 / 0.72);
+
+  /* Fills a little deeper than by day: pure pastels glare on a dark page. */
+  --ui-primary: #f9df63;
+  --ui-secondary: oklch(0.47 0.095 160); /* large areas, such as the logo's: deep, with light text */
+  --ui-on-secondary: #f4fbf3;
+  --ui-accent: #f9ab9d;
+  --ui-danger: #ff8d80;
+  --ui-success: #6fd694;
+  --ui-warning: #ffbd5c;
+
+  /* Same lightness and about the same strength for the four, so that none looks muddy or stands out. */
+  --ks-sun: oklch(0.42 0.075 215); /* a dark yellow is only brown: petrol sets off the yellow chip */
+  --ks-mint: oklch(0.42 0.088 158);
+  --ks-sky: oklch(0.42 0.115 282); /* towards indigo, away from petrol */
+  --ks-coral: oklch(0.42 0.105 8);
+  --ks-sun-chip: #f9df63;
+  --ks-mint-chip: #9fe8b3;
+  --ks-sky-chip: #c3ccff;
+  --ks-coral-chip: #f9ab9d;
+  --ks-honey: oklch(0.45 0.095 58); /* towards copper: a dark honey is only mud */
+  --ks-honey-chip: #ffd68a;
+  --ks-plain: var(--ks-sun);
+  --ks-leaf: var(--ks-mint);
+  --ks-leaf-chip: var(--ks-mint-chip);
+  --ks-page: var(--ui-background);
+  --ks-crosses: oklch(0.34 0.055 163);
+  --ks-error: #ffb0a5;
+}
+/* At night the areas inside a coloured card are a deeper shade of it: green on wine or indigo looks dirty. */
+[data-mode="dark"] .ks-tint {
+  --ks-mark: var(--ks-chip);
+  --ui-surface: color-mix(in oklab, var(--ks-tint), #040a07 38%);
+  --ui-surface-muted: color-mix(in oklab, var(--ks-tint), #040a07 18%);
+  --ui-foreground-muted: #d3dedb;
+}
+
+/* Crosses printed on the last part of every page, drawn by scripts/crosses.mjs. */
+.ks-page {
+  --ks-crosses-image: url("./crosses-s.png");
+  --ks-crosses-height: 288px;
+  position: relative; /* without a layer of its own, or the overlays inside would stay under the side menu */
+  padding-bottom: calc(var(--ks-crosses-height) * 0.6);
+}
+.ks-page::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--ks-crosses-height);
+  background: var(--ks-crosses);
+  mask: var(--ks-crosses-image) center bottom / 1024px var(--ks-crosses-height) repeat-x;
+  pointer-events: none;
+}
+.ks-page > * { position: relative; } /* above the crosses */
+@media (min-height: 860px) {
+  .ks-page { --ks-crosses-image: url("./crosses-m.png"); --ks-crosses-height: 384px; }
+}
+@media (min-height: 1100px) {
+  .ks-page { --ks-crosses-image: url("./crosses-l.png"); --ks-crosses-height: 480px; }
+}
+
+/* A thin scrollbar without track or arrows. Firefox has its own way to ask for it. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 8px; background: color-mix(in srgb, var(--ui-foreground, #808080) 22%, transparent); }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ui-foreground, #808080) 45%, transparent); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ui-foreground, #808080) 30%, transparent) transparent; }
+}
+
+/* The reading speed: browsers draw a pale track of their own, even in the dark. */
+meter::-webkit-meter-inner-element { display: grid; grid-template-rows: 100%; }
+meter::-webkit-meter-bar { grid-row: 1 / -1; height: 100%; border: 0; border-radius: 0; background: var(--ui-surface-muted); }
+meter::-webkit-meter-optimum-value { background: var(--ui-success); }
+meter::-webkit-meter-suboptimum-value { background: var(--ui-warning); }
+meter::-webkit-meter-even-less-good-value { background: var(--ui-warning); }
+@supports (-moz-appearance: none) {
+  meter { background: var(--ui-surface-muted); }
+  meter:-moz-meter-optimum::-moz-meter-bar { background: var(--ui-success); }
+  meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--ui-warning); }
+  meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--ui-warning); }
 }
 
 /* The mascot's moves in the translation overlay. */

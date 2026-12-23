@@ -1,9 +1,13 @@
-import { existsSync } from "node:fs";
+import { createWriteStream, existsSync, openAsBlob } from "node:fs";
+import { readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { ReadableStream } from "node:stream/web";
 import { parseArgs } from "node:util";
 import { subtitleFont } from "./core/font";
 import { geminiFromEnv } from "./core/gemini";
-import { outputPath, translateMkv } from "./core/pipeline";
+import { outputName, translateMkv } from "./core/pipeline";
 import { FakeTranslator } from "./core/translator";
 
 const USAGE = `npm run translate -- <video.mkv> [--track n] [--out file.mkv] [--fake]
@@ -32,16 +36,23 @@ async function main() {
   // npm runs scripts from the project folder; relative paths belong to the caller's.
   const from = (file: string) => path.resolve(process.env.INIT_CWD ?? ".", file);
   const input = from(positionals[0]);
-  const output = values.out ? from(values.out) : outputPath(input, { isTest: values.fake });
-  const result = await translateMkv({
-    input,
-    output,
+  const output = values.out ? from(values.out) : path.join(path.dirname(input), outputName(path.basename(input), { isTest: values.fake }));
+  if (existsSync(output)) throw new Error(`Output already exists: ${output}`);
+  const font = await subtitleFont();
+  const { video, ...result } = await translateMkv(await openAsBlob(input), {
     translator,
     title: values.fake ? "Khmer (TEST, not a translation)" : "Khmer",
     track: values.track === undefined ? undefined : Number(values.track),
-    font: await subtitleFont(),
+    font: { name: path.basename(font.file), family: font.family, data: await readFile(font.file) },
     onProgress: (done, total) => console.log(`${done}/${total}`),
   });
+  const partial = `${output}.partial`;
+  try {
+    await pipeline(Readable.fromWeb(video.stream() as ReadableStream), createWriteStream(partial));
+    await rename(partial, output);
+  } finally {
+    await rm(partial, { force: true });
+  }
   console.log({ output, ...result });
 }
 

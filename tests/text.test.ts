@@ -4,8 +4,8 @@ import { linesToShow, recheckLines } from "../src/core/doubts";
 import { parseReply } from "../src/core/gemini";
 import { layoutKhmer, visibleLength } from "../src/core/khmer";
 import { detectLanguage } from "../src/core/language";
-import { chooseTrack, type SubtitleTrack } from "../src/core/media";
-import { composeAss, outputPath, prepareAss, toLines } from "../src/core/pipeline";
+import { chooseTrack, type SubtitleTrack } from "../src/core/matroska";
+import { composeAss, outputName, prepareAss, toLines } from "../src/core/pipeline";
 import { toSentences } from "../src/core/sentences";
 import { dropFontOverrides, protect, restore } from "../src/core/tags";
 import { FakeTranslator, findProblem, Refusal, translateLines, type Translator } from "../src/core/translator";
@@ -13,10 +13,7 @@ import { FakeTranslator, findProblem, Refusal, translateLines, type Translator }
 const SENTENCE = "ខ្ញុំចង់ទៅផ្ទះជាមួយអ្នក";
 
 it("keeps the KampuSab tag at the end of the new file's name", () => {
-  const names = [outputPath("v/02. Film.mkv"), outputPath("v/02. Film.mkv", { copy: 2 })];
-  expect(names.map((n) => n.replace(/\\/g, "/"))).toEqual([
-    "v/02. Film [KampuSab Kh subbed].mkv", "v/02. Film (2) [KampuSab Kh subbed].mkv",
-  ]);
+  expect(outputName("02. Film.mkv")).toBe("02. Film [KampuSab Kh subbed].mkv");
 });
 
 describe("tags", () => {
@@ -109,7 +106,7 @@ describe("track choice", () => {
     expect(chooseTrack(tracks).index).toBe(2);
   });
   it("explains image-only subtitles", () => {
-    expect(() => chooseTrack([track({ isText: false })])).toThrow(/OCR/);
+    expect(() => chooseTrack([track({ isText: false })])).toThrow("imageOnly");
   });
 });
 

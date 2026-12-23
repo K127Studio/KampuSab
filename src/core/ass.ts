@@ -92,3 +92,76 @@ export function rewriteAss(file: AssFile, texts: Map<AssEvent, string>, font: st
   });
   return lines.join("\r\n");
 }
+
+/** A line as Matroska keeps it: "order,layer,style,name,left,right,vertical,effect,text", with its times apart. */
+export interface AssBlock {
+  /** In seconds. */
+  start: number;
+  end: number;
+  text: string;
+}
+
+const BLOCK_FIELDS = ["style", "name", "marginl", "marginr", "marginv", "effect"];
+const eventsFormat = (header: string) =>
+  `Format: ${/^\s*\[v4 styles\]/im.test(header) ? "Marked" : "Layer"}, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
+
+function timestamp(seconds: number): string {
+  const hundredths = Math.round(seconds * 100);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const whole = Math.floor(hundredths / 100);
+  return `${Math.floor(whole / 3600)}:${two(Math.floor(whole / 60) % 60)}:${two(whole % 60)}.${two(hundredths % 100)}`;
+}
+
+/** Everything but the lines themselves, ending where they begin. */
+function assHeader(source: string): string {
+  const kept: string[] = [];
+  let isEvents = false;
+  for (const line of source.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    if (/^\s*\[.+\]\s*$/.test(line)) isEvents = /^\s*\[events\]/i.test(line);
+    if (!isEvents) kept.push(line);
+  }
+  const header = kept.join("\r\n").trimEnd();
+  return `${header}\r\n\r\n[Events]\r\n${eventsFormat(header)}\r\n`;
+}
+
+export function fromBlocks(setup: string, blocks: AssBlock[]): string {
+  const lines = blocks.map(({ start, end, text }) => {
+    const [, order, layer, rest] = /^(\d*),([^,]*),([^]*)$/.exec(text) ?? [];
+    if (rest === undefined) throw new Error("badVideo");
+    return { order: Number(order), line: `Dialogue: ${layer},${timestamp(start)},${timestamp(end)},${rest.replace(/\r?\n/g, "\\N")}` };
+  });
+  // The order they had in the script, which is not always that of their times.
+  lines.sort((a, b) => a.order - b.order);
+  return assHeader(setup) + lines.map((l) => `${l.line}\r\n`).join("");
+}
+
+export function toBlocks(source: string): { header: string; blocks: AssBlock[] } {
+  const { lines, events } = parseAss(source);
+  let format: string[] = [];
+  walk(lines, (section, line) => {
+    if (section === "events" && /^Format:/i.test(line)) format = fieldsOf(line).map((f) => f.toLowerCase());
+  });
+  const blocks = events.map((event, order) => {
+    const { head } = splitFields(lines[event.line], format.length);
+    const field = (name: string) => (head[format.indexOf(name)] ?? "").trim();
+    const layer = field("layer") || field("marked").replace(/^marked=/i, "") || "0";
+    return {
+      start: seconds(event.start),
+      end: seconds(event.end),
+      text: [order, layer, ...BLOCK_FIELDS.map(field), event.text].join(","),
+    };
+  });
+  return { header: assHeader(source), blocks };
+}
+
+/** For formats without styles of their own. */
+export const plainHeader = () => `[Script Info]
+ScriptType: v4.00+
+PlayResX: 384
+PlayResY: 288
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,16,&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1
+`;

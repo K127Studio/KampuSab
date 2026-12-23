@@ -1,4 +1,5 @@
 import { Image } from "@dem-ui/core";
+import { BASE_PATH } from "@/lib/site";
 
 const SIZES = {
   wave: [520, 711], flip: [520, 711], work: [520, 711], oops: [520, 711],
@@ -14,7 +15,7 @@ export function Mascot({ pose, className, isPreloaded = false }: {
 }) {
   const [width, height] = SIZES[pose];
   return (
-    <Image src={`/mascot/${pose}.webp`} alt="" width={width} height={height} fit="contain"
+    <Image src={`${BASE_PATH}/mascot/${pose}.webp`} alt="" width={width} height={height} fit="contain"
       roundness="none" priority={isPreloaded} className={className} />
   );
 }
