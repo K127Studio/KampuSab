@@ -6,7 +6,7 @@
 
 **An AI Khmer subtitle translator for MKV videos.** Choose a video with subtitles in English or another language. KampuSab reads them, translates them into Khmer with Google Gemini, and gives you back the same video with both subtitles: the original ones, and Khmer already on.
 
-**Try it at <https://k127.dev/kampuSab>.**
+**Try it at <https://k127.dev/kampusab>.**
 
 It is a web app, but the video is never uploaded and never re-encoded: the browser reads it on your device and adds the Khmer track there. Only the text of the subtitles is sent, to the app and to Gemini.
 
@@ -45,7 +45,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000/kampuSab>, paste your Gemini key and press **Connect**. The app checks which of its models the key can use.
+Open <http://localhost:3000/kampusab>, paste your Gemini key and press **Connect**. The app checks which of its models the key can use.
 
 To set a key for the command line, or to share one between several browsers, use `.env` instead: see [Gemini keys](#gemini-keys).
 
@@ -150,7 +150,7 @@ It is downloaded when needed and attached to every video.
 
 ## Putting it online
 
-The app lives at <https://k127.dev/kampuSab>, on [Cloudflare Workers](https://developers.cloudflare.com/workers/), through [OpenNext](https://opennext.js.org/cloudflare). The root of the domain sends visitors there until it has a site of its own.
+The app lives at <https://k127.dev/kampusab>, on [Cloudflare Workers](https://developers.cloudflare.com/workers/), through [OpenNext](https://opennext.js.org/cloudflare). The root of the domain sends visitors there until it has a site of its own.
 
 ```sh
 npx wrangler login
@@ -222,7 +222,7 @@ When previewing with FFmpeg, do not use the `subtitles=` filter: it breaks Khmer
 
 ## Terms of use
 
-Use KampuSab only with videos and subtitles that you own or have permission to translate. The full terms are in the app, at `/kampuSab/terms`, linked at the bottom of the side menu.
+Use KampuSab only with videos and subtitles that you own or have permission to translate. The full terms are in the app, at `/kampusab/terms`, linked at the bottom of the side menu.
 
 ## Licence
 

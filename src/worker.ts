@@ -6,7 +6,7 @@ import { BASE_PATH } from "./lib/site";
 
 export { Visitor } from "./server/visitor";
 
-/** /kampusab, /KampuSab and the like. */
+/** /kampuSab, the address until December 2026, /KampuSab and the like. */
 const OTHER_CASE = new RegExp(`^${BASE_PATH}(?=/|$)`, "i");
 
 const worker = {
@@ -14,7 +14,11 @@ const worker = {
     const url = new URL(request.url);
     if (OTHER_CASE.test(url.pathname) && !url.pathname.startsWith(BASE_PATH)) {
       url.pathname = url.pathname.replace(OTHER_CASE, BASE_PATH);
-      return Response.redirect(url.href, 301);
+      // The redirect once went the other way, for good: browsers that remember it would go round in circles.
+      return new Response(null, {
+        status: 301,
+        headers: { Location: url.href, "Cache-Control": "no-store", "Clear-Site-Data": '"cache"' },
+      });
     }
     return app.fetch(request, env, context);
   },
