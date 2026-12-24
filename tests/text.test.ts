@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTranslatable, parseAss, rewriteAss } from "../src/core/ass";
+import { enlargeKhmer, isTranslatable, parseAss, rewriteAss } from "../src/core/ass";
 import { linesToShow, recheckLines } from "../src/core/doubts";
 import { parseReply } from "../src/core/gemini";
 import { layoutKhmer, visibleLength } from "../src/core/khmer";
@@ -278,4 +278,17 @@ describe("difficult lines", () => {
     const failing: Translator = { ...translator, recheck: async () => { throw new Error("busy"); } };
     expect((await recheckLines(rated, failing, { sourceLanguage: "eng" })).size).toBe(0);
   });
+});
+
+it("only the Khmer grows in the player", () => {
+  const source = [
+    "[V4+ Styles]", "Format: Name, Fontname, Fontsize, Bold", "Style: Main,Noto Sans Khmer,40,0", "Style: Song,Arial,40,0",
+    "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    "Dialogue: 0,0:00:01.00,0:00:02.00,Main,,0,0,0,,{\\fs20\\fscx90}សួស្តី", "Dialogue: 0,0:00:01.00,0:00:02.00,Song,,0,0,0,,{\\fs20}la",
+  ].join("\r\n");
+  const result = enlargeKhmer(source, "Noto Sans Khmer", 1.25);
+  expect(result).toContain("Style: Main,Noto Sans Khmer,50,0");
+  expect(result).toContain("Style: Song,Arial,40,0");
+  expect(result).toContain("{\\fs25\\fscx90}សួស្តី");
+  expect(result).toContain("{\\fs20}la");
 });

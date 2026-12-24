@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     ".open-next/**",
     ".wrangler/**",
     "next-env.d.ts",
+    // Made by scripts/subtitle-renderer.mjs.
+    "public/jassub/**",
   ]),
 ]);
 

@@ -16,7 +16,7 @@ const en = {
     whichTitle: "Which subtitles work?",
     which: "Text subtitles: SRT, ASS, WebVTT. Image subtitles (PGS, VobSub) and subtitles burned into the video need text recognition, which is not available yet.",
     whereTitle: "Where does the new video go?",
-    where: "Among your browser's downloads, with another name. It is put together on your device, and the original is not changed.",
+    where: "Among your browser's downloads, with another name. It is put together on your device, and the original is not changed. You can also watch it here, with the Khmer subtitles: open its project and press Watch now.",
     curious: "Curious about how it works?", curiousText: "See what happens to your subtitles, your files and your Gemini key.", toGuide: "Go to the guide",
   },
   create: {
@@ -80,6 +80,13 @@ const en = {
     notFinished: "Your video with both subtitles, the original ones and Khmer, will appear here when the translation ends.",
     done: "Done!", doneText: "Your video now has both subtitles, the original ones and Khmer. It is among your downloads:",
   },
+  player: {
+    watch: "Watch now", close: "Close", loading: "Loading the video...",
+    play: "Play", pause: "Pause", back: (s: number) => `Back ${s} seconds`, ahead: (s: number) => `Forward ${s} seconds`,
+    position: "Position", volume: "Volume", mute: "Mute", unmute: "Unmute", fill: "Full screen", shrink: "Leave full screen",
+    settings: "Subtitles, audio and speed", subtitles: "Subtitles", audio: "Audio", speed: "Speed", off: "Off",
+    silent: "This browser cannot play the audio tracks in grey. An app such as VLC can.",
+  },
   editor: {
     title: (line: number, total: number) => `Line ${line} of ${total}`,
     open: (line: number) => `Correct line ${line}: `,
@@ -94,7 +101,7 @@ const en = {
       { title: "Choose", text: "Use a free video or your own Gemini key, then pick an MKV." },
       { title: "Start", text: "Check the suggested track and start the translation." },
       { title: "Wait", text: "About 5 minutes for an episode. You can stop and resume it." },
-      { title: "Watch", text: "Your video comes back with both subtitles: the original ones, and Khmer already on." },
+      { title: "Watch", text: "Press Watch now to see it here, or open the saved video: it has both subtitles, with Khmer already on." },
     ],
     insideTitle: "What happens to the subtitles", insideIntro: "Only the text goes to Gemini. The video never leaves your device.",
     inside: [
@@ -149,6 +156,8 @@ const en = {
     marks: "They hold the place of italics and styles. In “I ⟦0⟧can't⟦1⟧ do it”, the word between the two marks is in italics: put them around the matching Khmer word.",
     stopTitle: "Can I stop a translation, or close the page?",
     stop: "Yes. With the Stop button, finished lines are saved and Resume goes on from there. If you close the page, the translation goes on without you: open the project again to save the video.",
+    watchTitle: "Can I watch the video here?",
+    watch: "Yes, with Watch now in its project. You can switch between Khmer, the original subtitles and none, and choose the audio track and the speed. The video is played from your device, not from the internet. Some browsers cannot play every format, H.265 above all: in that case open the saved video with an app such as VLC.",
     doubtsTitle: "What are doubtful lines?",
     doubts: "Lines that Gemini read twice and is still not sure about. They are a hint, not a guarantee: Gemini can also be sure of a wrong translation, so a line without the mark may still need correcting.",
     fontTitle: "Which font do the subtitles use?",
@@ -198,6 +207,7 @@ const en = {
   errors: {
     title: "Oops!", ok: "Got it",
     notMkv: "Choose an .mkv file", badVideo: "This video cannot be read: the file may be damaged or incomplete.",
+    cannotPlay: "This browser cannot play this video. Save it, then open it with an app such as VLC.",
     unreadable: "The video cannot be read any more. If you moved or changed it, choose it again.",
     otherVideo: "This is not the video of this project: choose the same file you started from.",
     tooLarge: "This subtitle track is too large.",
@@ -250,7 +260,7 @@ const km: Messages = {
     whichTitle: "តើអក្សររត់ប្រភេទណាខ្លះអាចប្រើបាន?",
     which: "អក្សររត់ជាអត្ថបទ៖ SRT, ASS, WebVTT។ អក្សររត់ជារូបភាព (PGS, VobSub) ឬអក្សរដែលជាប់ក្នុងវីដេអូ ត្រូវការការសម្គាល់អក្សរ ដែលមិនទាន់មាននៅឡើយ។",
     whereTitle: "តើវីដេអូថ្មីនៅឯណា?",
-    where: "ក្នុងថតទាញយករបស់កម្មវិធីរុករក ដោយមានឈ្មោះផ្សេង។ វាត្រូវបានផ្គុំនៅលើឧបករណ៍របស់អ្នក ហើយឯកសារដើមមិនត្រូវបានកែប្រែទេ។",
+    where: "ក្នុងថតទាញយករបស់កម្មវិធីរុករក ដោយមានឈ្មោះផ្សេង។ វាត្រូវបានផ្គុំនៅលើឧបករណ៍របស់អ្នក ហើយឯកសារដើមមិនត្រូវបានកែប្រែទេ។ អ្នកក៏អាចមើលវានៅទីនេះជាមួយអក្សររត់ខ្មែរបានដែរ៖ បើកគម្រោងរបស់វា រួចចុច «មើលឥឡូវនេះ»។",
     curious: "ចង់ដឹងថាវាដំណើរការយ៉ាងណា?", curiousText: "មើលអ្វីដែលកើតឡើងចំពោះអក្សររត់ ឯកសារ និងសោ Gemini របស់អ្នក។", toGuide: "ទៅកាន់ការណែនាំ",
   },
   create: {
@@ -314,6 +324,13 @@ const km: Messages = {
     notFinished: "វីដេអូរបស់អ្នក ដែលមានអក្សររត់ដើម និងខ្មែរ នឹងបង្ហាញនៅទីនេះ ពេលបកប្រែចប់។",
     done: "រួចរាល់!", doneText: "ឥឡូវនេះវីដេអូរបស់អ្នកមានអក្សររត់ទាំងពីរ៖ អក្សររត់ដើម និងខ្មែរ។ វានៅក្នុងថតទាញយករបស់អ្នក៖",
   },
+  player: {
+    watch: "មើលឥឡូវនេះ", close: "បិទ", loading: "កំពុងបើកវីដេអូ...",
+    play: "ចាក់", pause: "ផ្អាក", back: (s) => `ថយក្រោយ ${s} វិនាទី`, ahead: (s) => `ទៅមុខ ${s} វិនាទី`,
+    position: "ទីតាំង", volume: "កម្រិតសំឡេង", mute: "បិទសំឡេង", unmute: "បើកសំឡេង", fill: "ពេញអេក្រង់", shrink: "ចាកចេញពីពេញអេក្រង់",
+    settings: "អក្សររត់ សំឡេង និងល្បឿន", subtitles: "អក្សររត់", audio: "សំឡេង", speed: "ល្បឿន", off: "បិទ",
+    silent: "កម្មវិធីរុករកនេះមិនអាចចាក់សំឡេងដែលមានពណ៌ប្រផេះបានទេ។ កម្មវិធីដូចជា VLC អាចចាក់បាន។",
+  },
   editor: {
     title: (line, total) => `ឃ្លាទី ${line} នៃ ${total}`,
     open: (line) => `កែឃ្លាទី ${line}៖ `,
@@ -328,7 +345,7 @@ const km: Messages = {
       { title: "ជ្រើសរើស", text: "ប្រើវីដេអូឥតគិតថ្លៃ ឬសោ Gemini ផ្ទាល់ខ្លួន រួចជ្រើសរើស MKV។" },
       { title: "ចាប់ផ្តើម", text: "ពិនិត្យអក្សររត់ដែលបានណែនាំ រួចចាប់ផ្តើមបកប្រែ។" },
       { title: "រង់ចាំ", text: "ប្រហែល ៥ នាទីសម្រាប់មួយភាគ។ អ្នកអាចបញ្ឈប់ រួចបន្តបាន។" },
-      { title: "ទស្សនា", text: "វីដេអូរបស់អ្នកមានអក្សររត់ទាំងពីរ៖ អក្សររត់ដើម និងខ្មែរដែលបើករួចជាស្រេច។" },
+      { title: "ទស្សនា", text: "ចុច «មើលឥឡូវនេះ» ដើម្បីមើលនៅទីនេះ ឬបើកវីដេអូដែលបានរក្សាទុក៖ វាមានអក្សររត់ទាំងពីរ ដោយខ្មែរបើករួចជាស្រេច។" },
     ],
     insideTitle: "តើអក្សររត់ឆ្លងកាត់អ្វីខ្លះ?", insideIntro: "មានតែអត្ថបទប៉ុណ្ណោះដែលផ្ញើទៅ Gemini។ វីដេអូមិនចាកចេញពីឧបករណ៍របស់អ្នកទេ។",
     inside: [
@@ -383,6 +400,8 @@ const km: Messages = {
     marks: "វាតំណាងឱ្យអក្សរទ្រេត និងរចនាប័ទ្ម។ ក្នុង “I ⟦0⟧can't⟦1⟧ do it” ពាក្យនៅចន្លោះសញ្ញាទាំងពីរជាអក្សរទ្រេត៖ សូមដាក់វាជុំវិញពាក្យខ្មែរដែលត្រូវគ្នា។",
     stopTitle: "តើខ្ញុំអាចបញ្ឈប់ការបកប្រែ ឬបិទទំព័របានទេ?",
     stop: "បាន។ បើចុចប៊ូតុង «បញ្ឈប់» ឃ្លាដែលរួចត្រូវបានរក្សាទុក ហើយប៊ូតុង «បន្ត» នឹងធ្វើបន្តពីទីនោះ។ បើអ្នកបិទទំព័រ ការបកប្រែនៅតែបន្ត៖ សូមបើកគម្រោងម្តងទៀត ដើម្បីរក្សាទុកវីដេអូ។",
+    watchTitle: "តើខ្ញុំអាចមើលវីដេអូនៅទីនេះបានទេ?",
+    watch: "បាន ដោយចុច «មើលឥឡូវនេះ» ក្នុងគម្រោងរបស់វា។ អ្នកអាចប្តូររវាងអក្សររត់ខ្មែរ អក្សររត់ដើម ឬបិទអក្សររត់ ហើយជ្រើសរើសសំឡេង និងល្បឿន។ វីដេអូចាក់ចេញពីឧបករណ៍របស់អ្នក មិនមែនពីអ៊ីនធឺណិតទេ។ កម្មវិធីរុករកខ្លះមិនអាចចាក់គ្រប់ទម្រង់បានទេ ជាពិសេស H.265៖ ក្នុងករណីនោះ សូមបើកវីដេអូដែលបានរក្សាទុកដោយកម្មវិធីដូចជា VLC។",
     doubtsTitle: "តើឃ្លាដែលមិនប្រាកដជាអ្វី?",
     doubts: "ជាឃ្លាដែល Gemini បានអានពីរដង តែនៅមិនទាន់ប្រាកដ។ វាគ្រាន់តែជាជំនួយ មិនមែនជាការធានាទេ៖ Gemini ក៏អាចប្រាកដលើការបកប្រែខុសដែរ ដូច្នេះឃ្លាគ្មានសញ្ញាក៏អាចត្រូវកែ។",
     fontTitle: "តើអក្សររត់ប្រើពុម្ពអក្សរអ្វី?",
@@ -432,6 +451,7 @@ const km: Messages = {
   errors: {
     title: "មានបញ្ហា!", ok: "យល់ហើយ",
     notMkv: "សូមជ្រើសរើសឯកសារ .mkv", badVideo: "មិនអាចអានវីដេអូនេះបានទេ៖ ឯកសារអាចខូច ឬមិនពេញលេញ។",
+    cannotPlay: "កម្មវិធីរុករកនេះមិនអាចចាក់វីដេអូនេះបានទេ។ សូមរក្សាទុកវា រួចបើកដោយកម្មវិធីដូចជា VLC។",
     unreadable: "មិនអាចអានវីដេអូនេះទៀតបានទេ។ បើអ្នកបានផ្លាស់ទី ឬកែវា សូមជ្រើសរើសវាម្តងទៀត។",
     otherVideo: "នេះមិនមែនជាវីដេអូរបស់គម្រោងនេះទេ៖ សូមជ្រើសរើសឯកសារដដែលដែលអ្នកបានចាប់ផ្តើម។",
     tooLarge: "អក្សររត់នេះធំពេក។",

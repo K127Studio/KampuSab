@@ -223,3 +223,15 @@ meter::-webkit-meter-even-less-good-value { background: var(--ui-warning); }
 
 /* Khmer letters are drawn smaller than Latin ones at the same size. */
 html:lang(km) { font-size: 18px; }
+
+/* The player fills the screen. A phone held upright shows a wide film sideways, as if it were turned. */
+.ks-player { position: absolute; inset: 0; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .ks-player:not([data-tall]) {
+    inset: 50% auto auto 50%;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+.ks-range { accent-color: var(--ui-primary); cursor: pointer; }

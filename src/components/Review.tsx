@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Badge, Box, Button, Card, CardContent, Code, DataTable, DescriptionList, FormErrorDialog,
@@ -8,7 +9,7 @@ import {
   Link, SearchSortFilter, Spacer, TabHeading, Tabs, TabsContent, TabsList, TabsTrigger, Text, Time,
   type FilterValues,
 } from "@dem-ui/core";
-import { ArrowLeft, Download, FolderSearch, PencilLine, Play } from "lucide-react";
+import { ArrowLeft, Download, FolderSearch, PencilLine, Play, TvMinimalPlay } from "lucide-react";
 import { visibleLength } from "@/core/khmer";
 import { addKhmerTrack } from "@/core/matroska";
 import { useI18n } from "@/i18n/client";
@@ -16,8 +17,7 @@ import { errorText, languageName } from "@/i18n/messages";
 import {
   formatDate, seconds, shownStatus, type ProjectLine, type ProjectView,
 } from "@/lib/project";
-import { BASE_PATH } from "@/lib/site";
-import { download, findVideo, forgetOriginal, isUnreadable, rememberVideo } from "@/lib/video";
+import { download, findVideo, forgetOriginal, isUnreadable, khmerFont, rememberVideo } from "@/lib/video";
 import { khmerTrack, recordExport, resumeProject, saveLine } from "@/server/actions";
 import { AutoRefresh } from "./AutoRefresh";
 import { LineEditor } from "./LineEditor";
@@ -26,6 +26,9 @@ import { TINTS } from "./StepCard";
 import { StopButton } from "./StopButton";
 import { TranslationOverlay } from "./TranslationOverlay";
 import { VideoPicker } from "./VideoPicker";
+
+/** Large, and most visits never open it. */
+const Player = dynamic(() => import("./Player"), { ssr: false });
 
 const PER_PAGE = 20;
 /** Columns a phone has no room for: the original goes above the Khmer there, the line's own dialog shows the rest. */
@@ -109,11 +112,7 @@ export function Review({ project }: { project: ProjectView }) {
       const track = await khmerTrack(project.id);
       if (!track.ok) throw new Error(track.error);
       const { font, ...rest } = track.data;
-      const data: Uint8Array = font.data ?? await fetch(`${BASE_PATH}/fonts/${font.name}`).then((r) => {
-        if (!r.ok) throw new Error("badFont");
-        return r.arrayBuffer().then((b) => new Uint8Array(b));
-      });
-      const video = await addKhmerTrack(file, { ...rest, font: { name: font.name, data } });
+      const video = await addKhmerTrack(file, { ...rest, font: { name: font.name, data: await khmerFont(font) } });
       const saved = await recordExport(project.id);
       if (!saved.ok) throw new Error(saved.error);
       download(video, saved.data);
@@ -156,6 +155,17 @@ export function Review({ project }: { project: ProjectView }) {
         {t.review.export}
       </Button>
     );
+  const [isWatching, setIsWatching] = useState(false);
+  function watchChosen(file: File) {
+    if (!isSameVideo(file)) return setError("otherVideo");
+    setChosen(file);
+    void rememberVideo(project.id, file);
+    setIsWatching(true);
+  }
+  const watch = () => { setExported(undefined); setJustFinished(false); setIsWatching(true); };
+  const watchButton = chosen === null
+    ? <VideoPicker variant="primary" icon={<TvMinimalPlay />} onPick={watchChosen}>{t.player.watch}</VideoPicker>
+    : <Button variant="primary" icon={<TvMinimalPlay />} disabled={!chosen} onClick={watch}>{t.player.watch}</Button>;
   async function resume() {
     const result = await resumeProject(project.id);
     if (!result.ok) setError(result.error);
@@ -180,7 +190,10 @@ export function Review({ project }: { project: ProjectView }) {
           </Box>
         )}
         {project.status === "failed" && <Button icon={<Play />} onClick={resume}>{t.review.resume}</Button>}
-        {isReady && exportButton}
+        {isReady && (
+          // On one row: a long file name must not push one below the other. Phones share the width between them.
+          <Box className="flex flex-wrap gap-3 whitespace-nowrap max-md:w-full max-md:*:flex-auto max-md:*:px-2 md:flex-nowrap md:gap-4">{watchButton}{exportButton}</Box>
+        )}
       </TabHeading>
 
       {project.isTest && (
@@ -306,6 +319,10 @@ export function Review({ project }: { project: ProjectView }) {
       )}
       <TranslationOverlay project={project} done={done} isOpen={isTranslating && !isOverlayHidden}
         onHide={() => setIsOverlayHidden(true)} />
+      {isWatching && chosen && (
+        <Player projectId={project.id} file={chosen} title={lastExport ?? project.name} track={project.track}
+          sourceLanguage={project.sourceLanguage} onClose={() => setIsWatching(false)} />
+      )}
       <SavingOverlay isVisible={isExporting} label={t.review.exporting} />
       <FormErrorDialog error={errorText(t, error)} onClose={() => setError(undefined)} title={t.errors.title} closeLabel={t.errors.ok} />
       <Modal isOpen={exported !== undefined || justFinished} onClose={() => { setExported(undefined); setJustFinished(false); }} size="lg">
@@ -318,7 +335,8 @@ export function Review({ project }: { project: ProjectView }) {
           {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
         </ModalBody>
         <ModalFooter className="flex-col items-stretch gap-4">
-          <Button variant="primary" icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>
+          {watchButton}
+          <Button icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>
           {!lastExport && exportButton}
         </ModalFooter>
       </Modal>

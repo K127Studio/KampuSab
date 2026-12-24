@@ -325,7 +325,7 @@ export class Library {
     return {
       content,
       title: project.isTest ? "Khmer (TEST, not a translation)" : "Khmer",
-      font: { name, data },
+      font: { name, family, data },
     };
   }
 

@@ -93,6 +93,24 @@ export function rewriteAss(file: AssFile, texts: Map<AssEvent, string>, font: st
   return lines.join("\r\n");
 }
 
+/** The same script with larger Khmer: `family` marks the styles it uses. The rest keeps its size. */
+export function enlargeKhmer(source: string, family: string, by: number): string {
+  const { lines } = parseAss(source);
+  const larger = (size: string) => String(Math.round(Number(size) * by * 10) / 10);
+  let format: string[] = [];
+  return lines.map((line) => {
+    if (/^Format:/i.test(line)) format = fieldsOf(line).map((f) => f.toLowerCase());
+    else if (/^Style:/i.test(line)) {
+      const fields = fieldsOf(line);
+      const size = format.indexOf("fontsize");
+      if (fields[format.indexOf("fontname")] !== family || !(Number(fields[size]) > 0)) return line;
+      fields[size] = larger(fields[size]);
+      return `Style: ${fields.join(",")}`;
+    }
+    return /^Dialogue:.*\p{Script=Khmer}/iu.test(line) ? line.replace(/\\fs(\d+(?:\.\d+)?)/g, (_, size) => `\\fs${larger(size)}`) : line;
+  }).join("\r\n");
+}
+
 /** A line as Matroska keeps it: "order,layer,style,name,left,right,vertical,effect,text", with its times apart. */
 export interface AssBlock {
   /** In seconds. */

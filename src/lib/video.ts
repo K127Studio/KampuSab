@@ -1,4 +1,5 @@
 import { SESSION_DAYS } from "./session";
+import { BASE_PATH } from "./site";
 
 /**
  * The videos chosen by the visitor, by project. This browser keeps a copy of the latest ones, so that
@@ -61,6 +62,14 @@ export const forgetOriginal = (project: string) => void chosen.delete(project);
 export async function forgetVideo(project: string) {
   chosen.delete(project);
   await videos("readwrite").then((all) => finished(all.delete(project))).catch(() => undefined);
+}
+
+/** The font of the Khmer track: the server sends only the ones that are not among the public files. */
+export async function khmerFont({ name, data }: { name: string; data?: Uint8Array }): Promise<Uint8Array> {
+  if (data) return data;
+  const response = await fetch(`${BASE_PATH}/fonts/${name}`);
+  if (!response.ok) throw new Error("badFont");
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 /** Saves a file among the visitor's downloads. */

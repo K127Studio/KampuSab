@@ -15,6 +15,7 @@ It is a web app, but the video is never uploaded and never re-encoded: the brows
 ## Features
 
 - **Both subtitles in one video.** Khmer is added next to the original subtitles, so you can switch between them in the player.
+- **Watch it at once.** A player in the page shows the video with the Khmer subtitles, the original ones or none, in full screen too. You can also choose the audio track and the speed.
 - **Original left untouched.** You get a copy. Its video, audio and existing subtitles are the same as in your file.
 - **Consistent names.** Gemini first reads the whole track to settle names, genders and recurring terms. You can also give a glossary of fixed translations.
 - **Whole sentences.** A sentence split over several subtitles is translated as one, then cut again in Khmer word order.
@@ -58,6 +59,16 @@ To set a key for the command line, or to share one between several browsers, use
 An episode usually takes about 5 minutes. You can press **Stop** and **Resume** later. You can also close the page: the translation goes on, and the video is saved when you open the project again.
 
 The result goes to your downloads as `<video> [KampuSab Kh subbed].mkv`, with Khmer as the default subtitle track. To download it again, open the project and press **Save the video**.
+
+To see it without leaving the page, press **Watch now**. The player shows the subtitles with your latest corrections, and slightly larger Khmer than the saved file. On a phone the video is shown sideways, to fill the screen.
+
+| Key | In the player |
+| --- | --- |
+| Space or `K` | Play, pause |
+| `←` `→` | 10 seconds back, forward |
+| `↑` `↓`, `M` | Volume, mute |
+| `C` | Khmer subtitles on, off |
+| `F`, `Esc` | Full screen, close |
 
 **Projects** lists every video you have translated in this browser.
 
@@ -127,6 +138,7 @@ It is downloaded when needed and attached to every video.
 - **Free keys.** Google may allow only a few requests a day for the best model, about one episode's worth. The app then goes on with the next model, and the quality can drop.
 - **Speakers.** Most subtitle tracks do not say who is speaking, so the gender or tone of a line can be wrong.
 - **Videos chosen long ago.** The browser keeps a copy of the last 5 originals, for about 30 days, so that you can save them again. After that, or when it has no room, the app asks you to choose the file once more.
+- **Watching in the browser.** The player does not convert the video, so the browser must know its format. H.264 with AAC or Opus works almost everywhere; H.265 depends on the device, and AC3 or DTS sound is often missing. The saved file opens in an app such as VLC.
 - **Long lines.** Khmer often takes more room than English. The review shows which lines are hard to read in time.
 
 ## Privacy and safety
@@ -165,6 +177,7 @@ The last command asks for the shared key. It is needed only once, and only if yo
 5. The least certain sentences get a second reading, together with the lines around them. A line that never comes back right is marked as doubtful, and does not stop the job.
 6. Khmer has no spaces between words, so invisible break points are added for players to wrap the lines.
 7. The browser adds the Khmer track and its font to the MKV: each line goes next to its moment of the video, and the index is written again. Everything else is the original, byte for byte.
+8. The player reads the original from the device and moves its pictures and sound into fragmented MP4 while it plays, without re-encoding ([Mediabunny](https://mediabunny.dev)). [JASSUB](https://github.com/ThaUnknown/jassub) draws the subtitles over it.
 
 ## Development
 
@@ -186,6 +199,8 @@ Built with Next.js, React, TypeScript, Tailwind CSS and [Dem UI](https://github.
 | `src/cli.ts` | The command line |
 | `src/core/matroska.ts`, `src/core/ebml.ts` | Reading and writing MKV files, in the browser and on the command line |
 | `src/lib/video.ts` | The copies of the videos kept by the browser, and the downloads |
+| `src/components/Player.tsx`, `src/lib/film.ts` | The player, and what feeds it from an MKV |
+| `public/jassub`, `scripts/subtitle-renderer.mjs` | The subtitle renderer of the player, and the script that prepares it. Run it after updating `jassub` |
 | `src/server` | Projects, sessions, connected keys, daily limit and server actions |
 | `src/app`, `src/components` | The interface |
 | `src/i18n/messages.ts` | Every text of the interface, in Khmer and English |
@@ -211,7 +226,7 @@ Use KampuSab only with videos and subtitles that you own or have permission to t
 
 ## Licence
 
-The code is released under the [MIT License](LICENSE). The fonts keep their own licences.
+The code is released under the [MIT License](LICENSE). The fonts keep their own licences, and so do the libraries of the player: Mediabunny is under the MPL 2.0, and JASSUB contains parts under the LGPL 2.1 or later.
 
 ## Fonts
 
