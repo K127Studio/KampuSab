@@ -77,7 +77,7 @@ export default async function GuidePage() {
               const Icon = ICONS[i];
               const usesGemini = i >= 1 && i <= 3;
               return (
-                <Box as="li" key={step.title} className="flex gap-5">
+                <Box as="li" key={step.title} className="flex gap-3 sm:gap-5">
                   <Box className="flex flex-col items-center">
                     <Box as="span" className={`grid size-14 shrink-0 place-items-center rounded-full border-(length:--ui-border-width) border-black text-on-primary ${usesGemini ? GEMINI : FILES}`}>
                       <Icon aria-hidden />
@@ -85,7 +85,7 @@ export default async function GuidePage() {
                     {i < t.inside.length - 1 && <ArrowDown aria-hidden strokeWidth={3} className="my-4 shrink-0 text-foreground-muted" />}
                   </Box>
                   <Box className="pt-1 pb-5">
-                    <Heading level={3} size="md">{step.title}{usesGemini && <Badge size="sm" variant="primary" className="ml-3">Gemini</Badge>}</Heading>
+                    <Heading level={3} size="md" className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">{step.title}{usesGemini && <Badge size="sm" variant="primary">Gemini</Badge>}</Heading>
                     <Paragraph className="mt-1">{step.text}</Paragraph>
                   </Box>
                 </Box>
@@ -103,14 +103,14 @@ export default async function GuidePage() {
           const { icon: Icon, fill } = YOURS[i];
           return (
             <Card key={part.title} className="overflow-hidden">
-              <Box className={`flex items-center gap-4 border-b-(length:--ui-border-width) border-black px-6 py-4 ${fill}`}>
+              <Box className={`flex items-center gap-4 border-b-(length:--ui-border-width) border-black px-4 py-3 sm:px-6 sm:py-4 ${fill}`}>
                 <Box as="span" className={`${CHIP} [--ks-chip:#fffdf7]`}>
                   <Icon aria-hidden />
                 </Box>
                 <Heading level={3} size="md" className="text-on-primary">{part.title}</Heading>
               </Box>
-              <CardContent className="not-first:pt-5">
-                <List items={part.points} />
+              <CardContent className="px-3 pb-4 not-first:pt-4 sm:px-6 sm:pb-6 sm:not-first:pt-5">
+                <List items={part.points} className="max-sm:pl-4" />
               </CardContent>
             </Card>
           );

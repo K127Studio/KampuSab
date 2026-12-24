@@ -32,7 +32,8 @@ export default defineConfig({
     // On a surface of its own, like the accordions: its borders are lost on a dark page. The frame is the wrapper's.
     table: {
       slots: { wrapper: `${CARD} border-(length:--ui-border-width) border-black bg-surface shadow-card`, head: "bg-surface-muted" },
-      variants: { isBordered: { true: "[&_tr>*:first-child]:border-l-0 [&_tr>*:last-child]:border-r-0 [&_thead_th]:border-t-0 [&_tbody_tr:last-child_td]:border-b-0" } },
+      // On phones the round corners eat into the cells: more room along the frame, taken from between the columns.
+      variants: { isBordered: { true: "[&_tr>*:first-child]:border-l-0 [&_tr>*:last-child]:border-r-0 [&_thead_th]:border-t-0 [&_tbody_tr:last-child_td]:border-b-0 max-sm:[&_tr>*]:px-2.5 max-sm:[&_tr>*]:py-3.5 max-sm:[&_tr>*:first-child]:pl-5 max-sm:[&_tr>*:last-child]:pr-5" } },
     },
     form: { slots: { card: CARD, toggleRow: CARD, note: CARD, sectionIconBox: CONTROL } },
     paragraph: { variants: { variant: { error: "text-(--ks-error)" } } },
@@ -47,7 +48,12 @@ export default defineConfig({
     tabHeading: { slots: { root: "mb-6" } },
     // The padding is on .ks-page instead, for the crosses to reach the edges.
     adminShell: { slots: { root: "bg-(--ks-page)", content: "p-0 md:p-0" } },
-    adminSidebar: { slots: { logo: "h-20 bg-secondary text-on-secondary", item: CONTROL } },
-    adminHeader: { slots: { root: "h-20" } },
+    adminSidebar: { slots: { root: "w-4/5 max-w-sm md:w-64", logo: "h-20 bg-secondary text-on-secondary", item: CONTROL } },
+    // The name of the page is also its heading, right below: it shows only where there is plenty of room.
+    // The menu is a plain icon, as large and as bold as the ones in the buttons next to it.
+    adminHeader: { slots: {
+      root: "h-20", title: "hidden lg:block",
+      menu: "text-foreground hover:border-transparent hover:bg-transparent [&_svg]:size-6 [&_svg]:stroke-[3.5]",
+    } },
   },
 });

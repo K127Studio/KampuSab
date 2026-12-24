@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  Badge, Box, Button, Heading, Modal, ModalBody, ModalFooter, Paragraph, Progress, Small,
+  Badge, Box, Button, Heading, Modal, ModalBody, ModalFooter, ModalHeader, Paragraph, Progress,
 } from "@dem-ui/core";
 import { useI18n } from "@/i18n/client";
 import type { ProjectView } from "@/lib/project";
@@ -53,8 +53,10 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
   const scene = SCENES[step % SCENES.length];
 
   return (
-    <Modal isOpen={isOpen} onClose={onHide} size="lg" closeOnBackdrop={false} aria-label={t.overlay.title}>
-      <ModalBody className="flex flex-col items-center gap-5 overflow-hidden text-center">
+    <Modal isOpen={isOpen} onClose={onHide} size="lg" closeOnBackdrop={false}>
+      <ModalHeader>{t.overlay.title}</ModalHeader>
+      {/* It scrolls when a small phone has no room for all of it; the dances may only leave by the sides. */}
+      <ModalBody className="grid grid-cols-1 content-center-safe justify-items-center gap-4 overflow-x-hidden text-center sm:gap-5">
         <Badge variant="warning" ping>{t.overlay.usual}</Badge>
         <Box className="relative">
           <Button variant="ghost" onClick={() => setPats((n) => n + 1)} aria-label={t.overlay.pat}
@@ -65,7 +67,7 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
                 {/* Every pose stays loaded, so changing scene never shows a gap. */}
                 {SCENES.map(({ pose }, i) => (
                   <Box as="span" key={i} className={`col-start-1 row-start-1 ${pose === scene.pose ? "" : "invisible"}`}>
-                    <Mascot pose={pose} isPreloaded className="h-56 w-auto" />
+                    <Mascot pose={pose} isPreloaded className="h-[clamp(7rem,25svh,14rem)] w-auto sm:h-56" />
                   </Box>
                 ))}
               </Box>
@@ -78,24 +80,28 @@ export function TranslationOverlay({ project, done, isOpen, onHide }: Translatio
             </Box>
           ))}
         </Box>
-        <Box className="flex min-h-20 items-center">
-          <Heading level={2} size="xl" key={step} className="ks-phrase text-balance">
+        {/* Every text sits unseen in the same cell, so the longest one sets the height and nothing moves when it changes. */}
+        <Box className="grid items-center">
+          {[...t.overlay.phrases, t.overlay.rechecking, t.overlay.saving].map((text) => (
+            <Heading level={2} size="xl" key={text} aria-hidden className="invisible col-start-1 row-start-1 text-balance">{text}</Heading>
+          ))}
+          <Heading level={2} size="xl" key={step} className="ks-phrase col-start-1 row-start-1 text-balance">
             {isRechecking ? t.overlay.rechecking : isSaving ? t.overlay.saving : t.overlay.phrases[step % t.overlay.phrases.length]}
           </Heading>
         </Box>
         <Progress className="w-full" label={t.overlay.lines(done, total)} value={done} max={total} showValue />
-        <Paragraph size="sm" isMuted>
-          {isSaving ? t.overlay.almost : minutesLeft === undefined ? t.overlay.warming : t.overlay.left(minutesLeft)}
-          {pats > 0 && ` · ${t.overlay.pats(pats)}`}
-        </Paragraph>
+        <Box className="grid">
+          <Paragraph size="sm" aria-hidden className="invisible col-start-1 row-start-1">{t.overlay.warming} · {t.overlay.pats(99)}</Paragraph>
+          <Paragraph size="sm" isMuted className="col-start-1 row-start-1">
+            {isSaving ? t.overlay.almost : minutesLeft === undefined ? t.overlay.warming : t.overlay.left(minutesLeft)}
+            {pats > 0 && ` · ${t.overlay.pats(pats)}`}
+          </Paragraph>
+        </Box>
       </ModalBody>
       <ModalFooter>
-        <Box className="flex w-full flex-col items-center gap-3 text-center">
-          <Small isMuted>{t.overlay.background}</Small>
-          <Box className="flex flex-wrap justify-center gap-3">
-            <StopButton id={project.id} />
-            <Button variant="primary" onClick={onHide}>{t.overlay.hide}</Button>
-          </Box>
+        <Box className="flex w-full justify-center gap-4">
+          <StopButton id={project.id} className="max-sm:flex-1" />
+          <Button variant="primary" onClick={onHide} className="max-sm:flex-1">{t.overlay.hide}</Button>
         </Box>
       </ModalFooter>
     </Modal>

@@ -28,7 +28,7 @@ import { TranslationOverlay } from "./TranslationOverlay";
 import { VideoPicker } from "./VideoPicker";
 
 const PER_PAGE = 20;
-/** Columns a phone has no room for; the line's own dialog shows both. */
+/** Columns a phone has no room for: the original goes above the Khmer there, the line's own dialog shows the rest. */
 const ON_WIDE = "hidden sm:table-cell";
 /** Characters per second above which a line is hard to read. Indicative for Khmer. */
 export const FAST = 20;
@@ -36,6 +36,9 @@ export const FAST = 20;
 export function readingSpeed(line: ProjectLine, text = line.translated ?? ""): number {
   const duration = seconds(line.end) - seconds(line.start);
   return duration > 0 ? Math.round(visibleLength(text) / duration) : 0;
+}
+function Original({ line }: { line: ProjectLine }) {
+  return <>{line.speaker && <Badge size="sm">{line.speaker}</Badge>} {plain(line.text)}</>;
 }
 /** Text without tag marks; a mark before a dash is the break between two speakers. */
 const plain = (text: string) => text.replace(/⟦\d+⟧(?=[-–—])/g, " ").replace(/⟦\d+⟧/g, "").trim();
@@ -201,7 +204,7 @@ export function Review({ project }: { project: ProjectView }) {
       <Tabs className="mt-4" value={tab} onValueChange={setTab} variant="pills">
         <TabsList className="flex-wrap">
           <TabsTrigger value="result">{t.review.result}</TabsTrigger>
-          <TabsTrigger value="lines">{t.review.optional}{doubtful > 0 && <Badge size="sm" variant="warning" className="ml-2">{doubtful}</Badge>}</TabsTrigger>
+          <TabsTrigger value="lines">{t.review.reviewTab}{doubtful > 0 && <Badge size="sm" variant="warning" className="ml-2">{doubtful}</Badge>}</TabsTrigger>
           <TabsTrigger value="details">{t.review.details}</TabsTrigger>
         </TabsList>
         <TabsContent value="result" className="pt-2">
@@ -242,17 +245,20 @@ export function Review({ project }: { project: ProjectView }) {
             onRowClick={isReady ? (l) => setOpenId(l.id) : undefined}
             columns={[
               { key: "start", header: t.review.time, className: ON_WIDE, render: (l) => <Time isMono size="xs">{l.start}</Time> },
-              { key: "text", header: t.review.original, render: (l) => (
-                <>{l.speaker && <Badge size="sm">{l.speaker}</Badge>} {plain(l.text)}</>
-              ) },
-              { key: "translated", header: t.languages.khm, render: (l) => {
+              { key: "text", header: t.review.original, className: ON_WIDE, render: (l) => <Original line={l} /> },
+              { key: "translated", header: <><Text className="sm:hidden">{t.review.original} / </Text>{t.languages.khm}</>, render: (l) => {
                 const text = <Text lang="km">{plain(l.translated ?? "…")}</Text>;
                 // The whole row answers a click, this button's too; the keyboard needs the button.
-                return isReady ? (
-                  <Box as="button" className="relative cursor-pointer rounded-sm text-left outline-offset-4 outline-focus focus-visible:outline-2">
-                    <Text className="sr-only">{t.editor.open(l.id + 1)}</Text>{text}
-                  </Box>
-                ) : text;
+                return (
+                  <>
+                    <Box className="mb-1 text-foreground-muted wrap-anywhere sm:hidden"><Original line={l} /></Box>
+                    {isReady ? (
+                      <Box as="button" className="relative cursor-pointer rounded-sm text-left outline-offset-4 outline-focus wrap-anywhere focus-visible:outline-2">
+                        <Text className="sr-only">{t.editor.open(l.id + 1)}</Text>{text}
+                      </Box>
+                    ) : text}
+                  </>
+                );
               } },
               { key: "speed", header: t.review.speed, align: "right", className: ON_WIDE, render: (l) => {
                 const speed = readingSpeed(l);
@@ -311,7 +317,7 @@ export function Review({ project }: { project: ProjectView }) {
           {!lastExport && chosen === null && <Paragraph size="sm" isMuted className="wrap-anywhere">{t.review.chooseAgain(project.name)}</Paragraph>}
           {isRated && <Paragraph size="sm" isMuted>{t.review.doubts(doubtful)}</Paragraph>}
         </ModalBody>
-        <ModalFooter>
+        <ModalFooter className="flex-col items-stretch gap-4">
           <Button variant="primary" icon={<PencilLine />} onClick={review}>{t.review.optional}</Button>
           {!lastExport && exportButton}
         </ModalFooter>
