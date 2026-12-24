@@ -19,6 +19,7 @@ import { PeekingMascot } from "./PeekingMascot";
 import { PANEL, StepCard } from "./StepCard";
 import { isMkv, useVideoDrop } from "./useVideoDrop";
 import { VideoPicker } from "./VideoPicker";
+import { YouTubeLink } from "./YouTubeLink";
 
 interface Video {
   file: File;
@@ -28,8 +29,8 @@ interface Video {
 
 const SUBTITLES_STEP = "subtitles-step";
 
-/** The steps after choosing how to translate. `isLocked`: nothing can translate yet. */
-export function NewProject({ isLocked }: { isLocked: boolean }) {
+/** The steps after choosing how to translate. `isLocked`: nothing can translate yet. `hasYouTube`: a link will do too. */
+export function NewProject({ isLocked, hasYouTube }: { isLocked: boolean; hasYouTube: boolean }) {
   const { t } = useI18n();
   const router = useRouter();
   const [video, setVideo] = useState<Video>();
@@ -37,6 +38,7 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
   const [glossary, setGlossary] = useState("");
   const [wantsReview, setWantsReview] = useState(false);
   const [busy, setBusy] = useState<string>();
+  const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState<string>();
 
   // The next step appears below the fold.
@@ -63,7 +65,7 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
     setVideo({ file, tracks, suggested });
     setTrack(String(suggested));
   });
-  const isOver = useVideoDrop(!isLocked && !busy, (file) => (isMkv(file) ? void inspect(file) : setError("notMkv")));
+  const isOver = useVideoDrop(!isLocked && !busy && !isDownloading, (file) => (isMkv(file) ? void inspect(file) : setError("notMkv")));
   const start = () => attempt(t.create.extracting, async () => {
     if (!video) return;
     const { file, tracks } = video;
@@ -107,7 +109,7 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
               </Box>
             )}
             {/* Above the mascot, which peeks from behind it. */}
-            <VideoPicker className="relative z-1" size="lg" variant="primary" icon={<FolderSearch />} disabled={isLocked} onPick={inspect}>
+            <VideoPicker className="relative z-1" size="lg" variant="primary" icon={<FolderSearch />} disabled={isLocked || isDownloading} onPick={inspect}>
               {t.create.browse}
             </VideoPicker>
             {/* Nothing can be dragged with a finger. */}
@@ -118,7 +120,10 @@ export function NewProject({ isLocked }: { isLocked: boolean }) {
             )}
           </Box>
         </Box>
-        <Paragraph size="sm">{t.home.privacyNote}</Paragraph>
+        {hasYouTube && (
+          <YouTubeLink isDisabled={isLocked} onBusy={setIsDownloading} onVideo={inspect} onError={setError} />
+        )}
+        <Paragraph size="sm">{t.home.privacyNote} {hasYouTube && t.youtube.privacy}</Paragraph>
       </StepCard>
       {video && (
         <>

@@ -140,6 +140,7 @@ export default async function GuidePage() {
           { id: "stop", title: t.stopTitle, content: t.stop },
           { id: "watch", title: t.watchTitle, content: t.watch },
           { id: "doubts", title: t.doubtsTitle, content: t.doubts },
+          { id: "youtube", title: t.youtubeTitle, content: t.youtube },
           { id: "font", title: t.fontTitle, content: t.font },
           { id: "marks", title: t.marksTitle, content: t.marks },
           { id: "skipped", title: t.skippedTitle, content: t.skipped },

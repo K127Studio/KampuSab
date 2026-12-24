@@ -3,7 +3,10 @@
 // @ts-ignore: made by the build
 import app from "../.open-next/worker.js";
 import { BASE_PATH } from "./lib/site";
+import { YOUTUBE_PATH } from "./lib/youtube";
+import { handleYouTube, type YouTubeEnv } from "./server/youtube";
 
+export { Downloader, Quota } from "./server/downloader";
 export { Visitor } from "./server/visitor";
 
 /** /kampuSab, the address until December 2026, /KampuSab and the like. */
@@ -20,6 +23,8 @@ const worker = {
         headers: { Location: url.href, "Cache-Control": "no-store", "Clear-Site-Data": '"cache"' },
       });
     }
+    // A video is too large to pass through Next.js.
+    if (url.pathname.startsWith(`${YOUTUBE_PATH}/`)) return handleYouTube(request, env as YouTubeEnv);
     return app.fetch(request, env, context);
   },
 };

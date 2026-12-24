@@ -27,7 +27,7 @@ export default async function HomePage() {
         <Mascot pose="talk" isPreloaded className="hidden h-44 w-auto shrink-0 md:block" />
       </Box>
       <ChooseAccess connection={connection} free={free} />
-      <NewProject isLocked={!connection && (!free || left === 0)} />
+      <NewProject isLocked={!connection && (!free || left === 0)} hasYouTube={process.env.KAMPUSAB_YOUTUBE === "on"} />
       <AccordionGroup
         items={[
           { id: "which", title: t.home.whichTitle, content: t.home.which },

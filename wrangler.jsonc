@@ -5,9 +5,26 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  // One object for each visitor: their projects, and their translations while they run.
-  "durable_objects": { "bindings": [{ "name": "VISITORS", "class_name": "Visitor" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Visitor"] }],
+  "durable_objects": {
+    "bindings": [
+      // One object for each visitor: their projects, and their translations while they run.
+      { "name": "VISITORS", "class_name": "Visitor" },
+      // One for each visitor too: their download from YouTube, with its container.
+      { "name": "DOWNLOADERS", "class_name": "Downloader" },
+      // Only one: the downloads of the day.
+      { "name": "QUOTA", "class_name": "Quota" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Visitor"] },
+    { "tag": "v2", "new_sqlite_classes": ["Downloader", "Quota"] }
+  ],
+  // Two downloads at once, and room for the ones that are closing.
+  "containers": [
+    { "class_name": "Downloader", "image": "./container/Dockerfile", "instance_type": "standard-1", "max_instances": 4 }
+  ],
+  // Without "on" the link field disappears, and downloads are refused.
+  "vars": { "KAMPUSAB_YOUTUBE": "on" },
   // The only address: the cookies with the visitors' keys must not work on a second one.
   "routes": [{ "pattern": "k127.dev", "custom_domain": true }],
   "workers_dev": false,

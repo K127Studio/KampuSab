@@ -120,6 +120,7 @@ Every setting is optional. Copy `.env.example` to `.env`, which is not tracked b
 | --- | --- | --- |
 | `GEMINI_API_KEY` | none | The shared key |
 | `GEMINI_MODEL` | see [`src/core/gemini.ts`](src/core/gemini.ts) | Models for the shared key, separated by commas. The next takes over when one is overloaded or out of quota |
+| `KAMPUSAB_YOUTUBE` | off | `on` accepts YouTube links. Only on Cloudflare: see [Putting it online](#putting-it-online) |
 | `KAMPUSAB_DAILY_LIMIT` | `5` | New videos a day for each browser that uses the shared key. `0` means no limit |
 | `KAMPUSAB_FONT_URL` | the included Noto Sans Khmer | Google Fonts link to another subtitle font |
 
@@ -133,6 +134,7 @@ It is downloaded when needed and attached to every video.
 
 ## Known limits
 
+- **YouTube links.** YouTube often refuses requests that come from data centres, such as Cloudflare's. The app then says so, and does nothing to get around it: the visitor can try later or choose a file. Videos can last up to 60 minutes, at 1080p and 1.5 GB at most, and need subtitles. The automatic ones have more mistakes.
 - **A translation is a draft.** The **Doubtful** mark is a hint, not a guarantee: Gemini can be sure of a wrong translation too. The last word belongs to people who speak Khmer.
 - **Consistency.** Names are settled at the start, but other recurring words and the way characters address each other can change from one batch of lines to the next.
 - **Free keys.** Google may allow only a few requests a day for the best model, about one episode's worth. The app then goes on with the next model, and the quality can drop.
@@ -143,7 +145,8 @@ It is downloaded when needed and attached to every video.
 
 ## Privacy and safety
 
-- **What is sent.** Subtitle text, speaker names and your glossary go to the app, which runs on Cloudflare, and to Google Gemini. With a free key, Google may use that text to improve its products. The video and audio never leave your device.
+- **What is sent.** Subtitle text, speaker names and your glossary go to the app, which runs on Cloudflare, and to Google Gemini. With a free key, Google may use that text to improve its products. A video you choose from your device never leaves it.
+- **YouTube links.** The video is prepared in a container on Cloudflare, which is deleted once the browser has the file, or a few minutes after the page is closed. The address of the visitor is kept only as a hash, until the next day's first download, to count the downloads.
 - **Copies on your device.** The browser keeps the last 5 videos you chose in its own storage, where only this site can read them. Deleting a project deletes its copy, and so does clearing the site data.
 - **Who sees a project.** Only the browser that created it. There is no login: a session cookie decides, so clearing cookies means losing access to the projects.
 - **How long projects last.** They are saved on the server. Those not opened for 30 days are deleted.
@@ -154,7 +157,7 @@ The app lives at <https://k127.dev/kampusab>, on [Cloudflare Workers](https://de
 
 ```sh
 npx wrangler login
-npm run deploy
+npm run deploy   # with Docker running
 npx wrangler secret put GEMINI_API_KEY
 ```
 
@@ -162,6 +165,7 @@ The last command asks for the shared key. It is needed only once, and only if yo
 
 - **Projects and translations.** Each visitor has a [Durable Object](https://developers.cloudflare.com/durable-objects/) of their own, with their projects inside. It stays awake until a translation ends, also when the page is closed.
 - **Interrupted translations.** Publishing a new version stops the running ones. Finished lines are kept, and the visitor can press **Resume**.
+- **YouTube links.** They need [Cloudflare Containers](https://developers.cloudflare.com/containers/), and so the paid Workers plan. Each visitor may download 3 videos a day, and the whole site 10 a day and 70 a month, from the 24th to the 23rd, two at a time. That is about what the plan includes; Cloudflare charges for what goes over it. The numbers are in [`src/server/tally.ts`](src/server/tally.ts). Set `KAMPUSAB_YOUTUBE` to `off` in `wrangler.jsonc` to turn them off. YouTube's terms do not allow downloading without permission, and whoever runs the site answers for offering it. When downloads start to fail, update `yt-dlp` in [`container/Dockerfile`](container/Dockerfile).
 - **Plan.** The free Workers plan allows very little computing time for each request, and 50 requests to Google for each translation. If pages fail with error 1102, or long videos stop halfway, move to the paid plan.
 - **Daily limit.** It counts browsers, not people: clearing the cookies starts a new count. What finally protects a shared key is Google's own limit on it, so use a free one.
 - **Another address.** Change `ORIGIN` and `BASE_PATH` in [`src/lib/site.ts`](src/lib/site.ts), and `routes` in `wrangler.jsonc`.
@@ -207,6 +211,9 @@ Built with Next.js, React, TypeScript, Tailwind CSS and [Dem UI](https://github.
 | `src/i18n/metadata.ts` | Title and description of every page, for search results and link previews |
 | `tests` | Tests, run with Vitest |
 | `src/worker.ts`, `src/server/visitor.ts` | The entry on Cloudflare, and the Durable Object of each visitor |
+| `container` | The program that prepares a video from a YouTube link, with `yt-dlp` and FFmpeg |
+| `src/server/youtube.ts`, `src/server/downloader.ts`, `src/server/tally.ts` | The way to it: requests, the Durable Object of each download, daily limits |
+| `src/lib/youtube.ts`, `src/lib/download.ts` | Reading the link, and receiving the file in the browser |
 | `src/server/library.ts` | Projects and translations, the same on Cloudflare and on a computer |
 | `src/middleware.ts` | Gives each browser its session |
 | `src/lib/site.ts` | The address the app lives at |

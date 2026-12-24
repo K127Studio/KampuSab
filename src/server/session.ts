@@ -1,7 +1,7 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { isSessionId, SESSION_COOKIE } from "@/lib/session";
+import { ownerOf } from "./owner";
 
 /**
  * Who is asking, as written in the projects they own. It is a hash, so that reading a project file
@@ -10,5 +10,5 @@ import { isSessionId, SESSION_COOKIE } from "@/lib/session";
 export async function currentOwner(): Promise<string> {
   const id = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!isSessionId(id)) throw new Error("noSession");
-  return createHash("sha256").update(id).digest("hex");
+  return ownerOf(id);
 }
